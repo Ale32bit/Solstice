@@ -33,14 +33,14 @@ public class DeleteWarpCommand extends ModCommand<WarpModule> {
                 .requires(require("set", 2))
                 .then(argument("name", StringArgumentType.word())
                         .suggests((context, builder) -> {
-                            var serverData = Solstice.serverData.getData(WarpServerData.class);
+                            var serverData = serverData().getData(WarpServerData.class);
                             return SharedSuggestionProvider.suggest(serverData.warps.keySet().stream().sorted(), builder);
                         })
                         .executes(context -> execute(context, StringArgumentType.getString(context, "name"))));
     }
 
     private int execute(CommandContext<CommandSourceStack> context, String name) {
-        var serverData = Solstice.serverData.getData(WarpServerData.class);
+        var serverData = serverData().getData(WarpServerData.class);
         var warps = serverData.warps;
 
         if (!warps.containsKey(name)) {

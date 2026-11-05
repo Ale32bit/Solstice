@@ -4,7 +4,8 @@ import com.mojang.brigadier.CommandDispatcher;
 import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.api.module.ModuleEntrypoint;
-import me.alexdevs.solstice.core.coreModule.CoreModule;
+import me.alexdevs.solstice.api.module.di.BuiltinsComponent;
+import me.alexdevs.solstice.modules.ModuleProvider;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandBuildContext;
@@ -18,13 +19,17 @@ import java.util.Optional;
 public class Modules {
 
     private final HashSet<ModuleBase> modules = new HashSet<>();
+    private final BuiltinsComponent builtinsComponent;
 
-    public Modules() {
+    public Modules(BuiltinsComponent builtinsComponent) {
+        this.builtinsComponent = builtinsComponent;
         CommandRegistrationCallback.EVENT.register(this::registerCommands);
     }
 
     public void register() {
-        modules.add(new CoreModule(Solstice.ID.withPath("core")));
+        // Built-in modules are wired by Dagger; Fabric cannot instantiate a provider
+        // that requires constructor injection, so register them directly.
+        registerProvider(new ModuleProvider(builtinsComponent));
 
         var fabric = FabricLoader.getInstance();
         var moduleContainers = fabric.getEntrypointContainers("solstice", ModuleEntrypoint.class);
@@ -33,20 +38,22 @@ public class Modules {
             var modMeta = mod.getMetadata();
             Solstice.LOGGER.info("Registering module provider '{}' ({}) v{}", modMeta.getName(), modMeta.getId(), modMeta.getVersion());
             try {
-                var provider = container.getEntrypoint();
-                var providerModules = provider.register();
-                for (var entry : providerModules) {
-                    var moduleId = entry.getId();
-                    if (modules.stream().anyMatch(m -> m.getId().equals(moduleId))) {
-                        Solstice.LOGGER.warn("Module ID conflict: {}", entry.getId());
-                        continue;
-                    }
-
-                    modules.add(entry);
-                }
+                registerProvider(container.getEntrypoint());
             } catch (Exception e) {
                 Solstice.LOGGER.error("Error registering a module from {}", modMeta.getId(), e);
             }
+        }
+    }
+
+    private void registerProvider(ModuleEntrypoint provider) {
+        for (var entry : provider.register()) {
+            var moduleId = entry.getId();
+            if (modules.stream().anyMatch(m -> m.getId().equals(moduleId))) {
+                Solstice.LOGGER.warn("Module ID conflict: {}", entry.getId());
+                continue;
+            }
+
+            modules.add(entry);
         }
     }
 

@@ -59,7 +59,7 @@ public class BanCommand extends ModCommand<BanModule> {
 
             var serverPlayerEntity = source.getServer().getPlayerList().getPlayer(PlayerUtils.getId(profile.getProfile()));
             if (serverPlayerEntity != null) {
-                serverPlayerEntity.connection.disconnect(BanMessageFormatter.format(profile, banEntry));
+                serverPlayerEntity.connection.disconnect(BanMessageFormatter.format(source.getServer(), profile, banEntry));
             }
         }
 

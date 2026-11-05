@@ -1,9 +1,14 @@
 package me.alexdevs.solstice.modules.sign;
 
+import me.alexdevs.solstice.Solstice;
+
 import eu.pb4.placeholders.api.parsers.LegacyFormattingParser;
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.network.FilteredText;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.SignText;
@@ -11,8 +16,8 @@ import java.util.List;
 
 public class SignModule extends ModuleBase.Toggleable {
 
-    public SignModule(SolsticeIdentifier id) {
-        super(id);
+    public SignModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("sign"), configManager, localeManager, serverData, playerData);
     }
 
     @Override

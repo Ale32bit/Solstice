@@ -6,12 +6,15 @@ import me.alexdevs.solstice.modules.fly.commands.FlyCommand;
 import me.alexdevs.solstice.modules.fly.data.FlyLocale;
 import me.alexdevs.solstice.modules.fly.data.FlyPlayerData;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 public class FlyModule extends ModuleBase.Toggleable {
     
 
-    public FlyModule(SolsticeIdentifier id) {
-        super(id);
+    public FlyModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("fly"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -24,7 +27,7 @@ public class FlyModule extends ModuleBase.Toggleable {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             var player = handler.getPlayer();
 
-            var data = Solstice.playerData.get(player).getData(FlyPlayerData.class);
+            var data = playerData().get(player).getData(FlyPlayerData.class);
             if(data.flightEnabled) {
                 var abilities = player.getAbilities();
                 abilities.mayfly = true;

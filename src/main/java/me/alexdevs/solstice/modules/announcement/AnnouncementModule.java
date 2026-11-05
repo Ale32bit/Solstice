@@ -7,20 +7,31 @@ import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.api.text.Format;
 import me.alexdevs.solstice.modules.announcement.data.AnnouncementConfig;
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
+
+import net.minecraft.server.MinecraftServer;
 
 import java.util.Random;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import me.alexdevs.solstice.core.Scheduler;
 
 public class AnnouncementModule extends ModuleBase.Toggleable {
-    
+
 
     private ScheduledFuture<?> scheduledFuture = null;
     private int currentLine = 0;
+    private final AtomicReference<MinecraftServer> serverRef;
+    private final Scheduler scheduler;
 
-    public AnnouncementModule(SolsticeIdentifier id) {
-        super(id);
+    public AnnouncementModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AtomicReference<MinecraftServer> serverRef, Scheduler scheduler) {
+        super(Solstice.ID.withPath("autoannouncement"), configManager, localeManager, serverData, playerData);
+        this.serverRef = serverRef;
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -42,12 +53,12 @@ public class AnnouncementModule extends ModuleBase.Toggleable {
     private void setup() {
         currentLine = 0;
         if (getConfig().enable) {
-            scheduledFuture = Solstice.scheduler.scheduleAtFixedRate(this::announce, getConfig().delay, getConfig().delay, TimeUnit.SECONDS);
+            scheduledFuture = scheduler.scheduleAtFixedRate(this::announce, getConfig().delay, getConfig().delay, TimeUnit.SECONDS);
         }
     }
 
     public AnnouncementConfig getConfig() {
-        return Solstice.configManager.getData(AnnouncementConfig.class);
+        return configManager().getData(AnnouncementConfig.class);
     }
 
     public void announce() {
@@ -63,7 +74,7 @@ public class AnnouncementModule extends ModuleBase.Toggleable {
         var line = lines.get(currentLine);
         currentLine++;
 
-        Solstice.server.getPlayerList().getPlayers().forEach(player -> {
+        serverRef.get().getPlayerList().getPlayers().forEach(player -> {
             if (line.permission() != null) {
                 var result = line.result();
                 if (result == null)

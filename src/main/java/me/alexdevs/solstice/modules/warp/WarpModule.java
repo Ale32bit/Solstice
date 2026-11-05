@@ -9,14 +9,17 @@ import me.alexdevs.solstice.modules.warp.commands.WarpsCommand;
 import me.alexdevs.solstice.modules.warp.data.WarpLocale;
 import me.alexdevs.solstice.modules.warp.data.WarpServerData;
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 
 public class WarpModule extends ModuleBase.Toggleable {
     
 
-    public WarpModule(SolsticeIdentifier id) {
-        super(id);
+    public WarpModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("warp"), configManager, localeManager, serverData, playerData);
     }
 
     @Override

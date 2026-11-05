@@ -39,7 +39,7 @@ public class UnmuteCommand extends ModCommand<MuteModule> {
                                 playerData.mutedUntil = null;
                             });
 
-                            Solstice.playerData.saveAll();
+                            playerData().saveAll();
 
                             String localeKey;
                             if (targets.size() == 1) {

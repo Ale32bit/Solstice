@@ -7,7 +7,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import me.alexdevs.solstice.Solstice;
+import me.alexdevs.solstice.api.SolsticeContext;
 import me.alexdevs.solstice.core.coreModule.CoreModule;
 import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.Nullable;
@@ -81,7 +81,7 @@ public class TimeSpan {
 
     public static String toLongString(int total) {
         var builder = new StringBuilder();
-        var locale = Solstice.localeManager.getShared();
+        var locale = SolsticeContext.services().localeManager().getShared();
 
         var prependSpace = false;
 

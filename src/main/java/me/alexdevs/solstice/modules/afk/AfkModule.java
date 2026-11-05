@@ -15,11 +15,16 @@ import me.alexdevs.solstice.api.utils.PlayerUtils;
 import me.alexdevs.solstice.modules.afk.commands.ActiveTimeCommand;
 import me.alexdevs.solstice.modules.afk.commands.AfkCommand;
 import me.alexdevs.solstice.modules.afk.data.*;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.*;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -29,6 +34,9 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import me.alexdevs.solstice.core.Scheduler;
+import me.alexdevs.solstice.core.UserCache;
 
 //? if < 1.21.4 {
 import net.minecraft.world.InteractionResultHolder;
@@ -42,8 +50,15 @@ public class AfkModule extends ModuleBase.Toggleable {
 
     public static final int LEADERBOARD_SIZE = 10;
 
-    public AfkModule(SolsticeIdentifier id) {
-        super(id);
+    private final AtomicReference<MinecraftServer> serverRef;
+    private final Scheduler scheduler;
+    private final UserCache userCache;
+
+    public AfkModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AtomicReference<MinecraftServer> serverRef, Scheduler scheduler, UserCache userCache) {
+        super(Solstice.ID.withPath("afk"), configManager, localeManager, serverData, playerData);
+        this.serverRef = serverRef;
+        this.scheduler = scheduler;
+        this.userCache = userCache;
     }
 
     public enum AfkTriggerReason {
@@ -89,12 +104,12 @@ public class AfkModule extends ModuleBase.Toggleable {
         });
 
         SolsticeEvents.READY.register((instance, server) -> {
-            Solstice.scheduler.scheduleAtFixedRate(this::updateActiveTime, 0, 1, TimeUnit.SECONDS);
+            scheduler.scheduleAtFixedRate(this::updateActiveTime, 0, 1, TimeUnit.SECONDS);
             calculateLeaderboard();
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            activities.put(handler.getPlayer().getUUID(), new PlayerActivityState(handler.getPlayer(), server.getTickCount()));
+            activities.put(handler.getPlayer().getUUID(), new PlayerActivityState(handler.getPlayer(), server.getTickCount(), this));
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -116,7 +131,7 @@ public class AfkModule extends ModuleBase.Toggleable {
 
             var playerContext = PlaceholderContext.of(player);
 
-            Solstice.getInstance().broadcast(locale().get("goneAfk", playerContext));
+            broadcast(locale().get("goneAfk", playerContext));
         });
 
         PlayerActivityEvents.AFK_RETURN.register((player, reason) -> {
@@ -132,22 +147,33 @@ public class AfkModule extends ModuleBase.Toggleable {
 
             var playerContext = PlaceholderContext.of(player);
 
-            Solstice.getInstance().broadcast(locale().get("returnAfk", playerContext));
+            broadcast(locale().get("returnAfk", playerContext));
         });
 
         registerTriggers();
     }
 
     public AfkServerData getServerData() {
-        return Solstice.serverData.getData(AfkServerData.class);
+        return serverData().getData(AfkServerData.class);
+    }
+
+    private void broadcast(Component text) {
+        var server = serverRef.get();
+        if (server != null) {
+            server.getPlayerList().broadcastSystemMessage(text, false);
+        }
     }
 
     private void updateActiveTime() {
-        var activePlayers = Solstice.server.getPlayerList().getPlayers()
+        var server = serverRef.get();
+        if (server == null)
+            return;
+
+        var activePlayers = server.getPlayerList().getPlayers()
                 .stream().filter(player -> !isPlayerAfk(player));
 
         activePlayers.forEach(player -> {
-            var activity = activities.computeIfAbsent(player.getUUID(), uuid -> new PlayerActivityState(player, player.getServer().getTickCount()));
+            var activity = activities.computeIfAbsent(player.getUUID(), uuid -> new PlayerActivityState(player, player.getServer().getTickCount(), this));
             if (!activity.activeTimeEnabled)
                 return;
 
@@ -189,7 +215,7 @@ public class AfkModule extends ModuleBase.Toggleable {
             return;
 
         server.getPlayerList().getPlayers().forEach(player -> {
-            var activity = activities.computeIfAbsent(player.getUUID(), uuid -> new PlayerActivityState(player, server.getTickCount()));
+            var activity = activities.computeIfAbsent(player.getUUID(), uuid -> new PlayerActivityState(player, server.getTickCount(), this));
 
             var curLocation = new ServerLocation(player);
             var oldLocation = activity.location;
@@ -228,11 +254,11 @@ public class AfkModule extends ModuleBase.Toggleable {
     }
 
     public AfkConfig getConfig() {
-        return Solstice.configManager.getData(AfkConfig.class);
+        return configManager().getData(AfkConfig.class);
     }
 
     public AfkPlayerData getPlayerData(UUID playerUuid) {
-        return Solstice.playerData.get(playerUuid).getData(AfkPlayerData.class);
+        return playerData().get(playerUuid).getData(AfkPlayerData.class);
     }
 
     public boolean isPlayerAfk(ServerPlayer player) {
@@ -268,7 +294,6 @@ public class AfkModule extends ModuleBase.Toggleable {
 
         serverData.forceCalculateLeaderboard = false;
 
-        var userCache = Solstice.getUserCache();
         var temp = new ArrayList<LeaderboardEntry>();
         for (var name : userCache.getAllNames()) {
             var profileOptional = userCache.getByName(name);
@@ -276,7 +301,7 @@ public class AfkModule extends ModuleBase.Toggleable {
                 continue;
 
             var profile = profileOptional.get();
-            var playerData = Solstice.playerData.get(PlayerUtils.getId(profile)).getData(AfkPlayerData.class);
+            var playerData = playerData().get(PlayerUtils.getId(profile)).getData(AfkPlayerData.class);
             if (playerData.activeTime > 0) {
                 var entry = new LeaderboardEntry(PlayerUtils.getName(profile), PlayerUtils.getId(profile), playerData.activeTime);
                 temp.add(entry);
@@ -291,8 +316,8 @@ public class AfkModule extends ModuleBase.Toggleable {
             serverData.leaderboard.add(temp.get(i));
         }
 
-        var onlinePlayers = Solstice.server.getPlayerList().getPlayers().stream().map(Entity::getUUID).toList();
-        Solstice.playerData.disposeMissing(onlinePlayers);
+        var onlinePlayers = serverRef.get().getPlayerList().getPlayers().stream().map(Entity::getUUID).toList();
+        playerData().disposeMissing(onlinePlayers);
     }
 
     public List<LeaderboardEntry> getActiveTimeLeaderboard() {
@@ -301,7 +326,7 @@ public class AfkModule extends ModuleBase.Toggleable {
     }
 
     public List<ServerPlayer> getCurrentActivePlayers() {
-        return Solstice.server.getPlayerList().getPlayers().stream().filter(player -> !isPlayerAfk(player)).toList();
+        return serverRef.get().getPlayerList().getPlayers().stream().filter(player -> !isPlayerAfk(player)).toList();
     }
 
     private void clearAfk(ServerPlayer player, AfkTriggerReason reason) {
@@ -309,7 +334,7 @@ public class AfkModule extends ModuleBase.Toggleable {
             return;
 
         var activity = activities.get(player.getUUID());
-        activity.lastUpdate = Solstice.server.getTickCount();
+        activity.lastUpdate = serverRef.get().getTickCount();
 
         if (!activity.afkEnabled)
             return;

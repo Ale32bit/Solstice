@@ -11,6 +11,10 @@ import me.alexdevs.solstice.modules.spawn.commands.SpawnCommand;
 import me.alexdevs.solstice.modules.spawn.data.SpawnConfig;
 import me.alexdevs.solstice.modules.spawn.data.SpawnLocale;
 import me.alexdevs.solstice.modules.spawn.data.SpawnServerData;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
@@ -21,13 +25,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 public class SpawnModule extends ModuleBase.Toggleable {
 
+    private final AtomicReference<MinecraftServer> serverRef;
 
-    public SpawnModule(SolsticeIdentifier id) {
-        super(id);
+    public SpawnModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AtomicReference<MinecraftServer> serverRef) {
+        super(Solstice.ID.withPath("spawn"), configManager, localeManager, serverData, playerData);
+        this.serverRef = serverRef;
     }
 
     @SuppressWarnings("deprecation")
@@ -82,7 +91,7 @@ public class SpawnModule extends ModuleBase.Toggleable {
         var targetWorld = getConfig().globalSpawn.targetSpawnWorld;
 
         var key = ResourceKey.create(Registries.DIMENSION, SolsticeIdentifier.parse(targetWorld).get());
-        return Solstice.server.getLevel(key);
+        return serverRef.get().getLevel(key);
     }
 
     public ServerLocation getGlobalSpawnPosition() {
@@ -117,11 +126,11 @@ public class SpawnModule extends ModuleBase.Toggleable {
     }
 
     public SpawnConfig getConfig() {
-        return Solstice.configManager.getData(SpawnConfig.class);
+        return configManager().getData(SpawnConfig.class);
     }
 
     public SpawnServerData getServerData() {
-        return Solstice.serverData.getData(SpawnServerData.class);
+        return serverData().getData(SpawnServerData.class);
     }
 
     public void sendToSpawn(ServerPlayer player, ServerLevel world) {
@@ -130,6 +139,6 @@ public class SpawnModule extends ModuleBase.Toggleable {
     }
 
     public @Nullable ServerLocation getFirstSpawn() {
-        return Solstice.serverData.getData(SpawnServerData.class).firstSpawn;
+        return serverData().getData(SpawnServerData.class).firstSpawn;
     }
 }

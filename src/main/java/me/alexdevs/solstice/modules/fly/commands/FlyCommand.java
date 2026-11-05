@@ -50,7 +50,7 @@ public class FlyCommand extends ModCommand<FlyModule> {
         var abilities = player.getAbilities();
         abilities.mayfly = !abilities.mayfly;
 
-        var data = Solstice.playerData.get(player).getData(FlyPlayerData.class);
+        var data = playerData().get(player).getData(FlyPlayerData.class);
         data.flightEnabled = abilities.mayfly;
 
         if(!abilities.mayfly) {

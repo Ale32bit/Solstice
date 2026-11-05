@@ -13,7 +13,10 @@ import me.alexdevs.solstice.modules.note.data.NotePlayerData;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 
 import java.util.List;
 import java.util.Map;
@@ -21,8 +24,8 @@ import java.util.UUID;
 public class NoteModule extends ModuleBase.Toggleable {
     
 
-    public NoteModule(SolsticeIdentifier id) {
-        super(id);
+    public NoteModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("note"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -34,7 +37,7 @@ public class NoteModule extends ModuleBase.Toggleable {
         commands.add(new NotesCommand(this));
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            var config = Solstice.configManager.getData(NoteConfig.class);
+            var config = configManager().getData(NoteConfig.class);
             if (!config.showLogin)
                 return;
 
@@ -67,7 +70,7 @@ public class NoteModule extends ModuleBase.Toggleable {
     }
 
     public NotePlayerData getData(UUID uuid) {
-        return Solstice.playerData.get(uuid).getData(NotePlayerData.class);
+        return playerData().get(uuid).getData(NotePlayerData.class);
     }
 
     public List<Note> getNotes(UUID uuid) {

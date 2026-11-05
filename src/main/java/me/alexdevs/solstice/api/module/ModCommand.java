@@ -6,7 +6,11 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.alexdevs.solstice.Solstice;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.api.events.ModuleCommandEvents;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.mixin.CommandNodeAccessor;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandBuildContext;
@@ -28,6 +32,22 @@ public abstract class ModCommand<T extends ModuleBase> {
         this.dispatcher = null;
 
         this.module = module;
+    }
+
+    protected IConfigDataManager configManager() {
+        return module.configManager();
+    }
+
+    protected LocaleManager localeManager() {
+        return module.localeManager();
+    }
+
+    protected ServerData serverData() {
+        return module.serverData();
+    }
+
+    protected PlayerDataManager playerData() {
+        return module.playerData();
     }
 
     public void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandRegistry, Commands.CommandSelection environment) {

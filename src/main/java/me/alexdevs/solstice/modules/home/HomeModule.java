@@ -6,14 +6,17 @@ import me.alexdevs.solstice.modules.home.commands.*;
 import me.alexdevs.solstice.modules.home.data.HomeConfig;
 import me.alexdevs.solstice.modules.home.data.HomeLocale;
 import me.alexdevs.solstice.modules.home.data.HomePlayerData;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 
 import java.util.UUID;
 public class HomeModule extends ModuleBase.Toggleable {
     
 
-    public HomeModule(SolsticeIdentifier id) {
-        super(id);
+    public HomeModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("home"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -30,10 +33,10 @@ public class HomeModule extends ModuleBase.Toggleable {
     }
 
     public HomePlayerData getData(UUID player) {
-        return Solstice.playerData.get(player).getData(HomePlayerData.class);
+        return playerData().get(player).getData(HomePlayerData.class);
     }
 
     public HomeConfig getConfig() {
-        return Solstice.configManager.getData(HomeConfig.class);
+        return configManager().getData(HomeConfig.class);
     }
 }

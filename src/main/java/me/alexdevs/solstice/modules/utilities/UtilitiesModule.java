@@ -1,12 +1,17 @@
 package me.alexdevs.solstice.modules.utilities;
 
+import me.alexdevs.solstice.Solstice;
+
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.modules.utilities.commands.*;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 
 public class UtilitiesModule extends ModuleBase.Toggleable {
-    public UtilitiesModule(SolsticeIdentifier id) {
-        super(id);
+    public UtilitiesModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("utilities"), configManager, localeManager, serverData, playerData);
     }
 
     @Override

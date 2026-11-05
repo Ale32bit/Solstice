@@ -6,7 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import me.alexdevs.solstice.Solstice;
+import me.alexdevs.solstice.api.SolsticeContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -25,7 +25,7 @@ public class LocalGameProfile {
 
     public static com.mojang.authlib.GameProfile getProfile(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         var profileName = StringArgumentType.getString(context, name);
-        var profile = Solstice.getUserCache().getByName(profileName);
+        var profile = SolsticeContext.services().userCache().getByName(profileName);
         if(profile.isEmpty())
             throw GameProfileArgument.ERROR_UNKNOWN_PLAYER.create();
 
@@ -49,7 +49,7 @@ public class LocalGameProfile {
             }
         }
 
-        var cachedPlayers = Solstice.getUserCache().getAllNames();
+        var cachedPlayers = SolsticeContext.services().userCache().getAllNames();
         return SharedSuggestionProvider.suggest(cachedPlayers, builder);
     }
 }

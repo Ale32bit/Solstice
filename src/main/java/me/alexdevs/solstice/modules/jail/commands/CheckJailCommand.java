@@ -70,7 +70,7 @@ public class CheckJailCommand extends ModCommand<JailModule> {
                                 duration = TimeSpan.toLongString(data.jailTime);
                             }
 
-                            var coreConfig = Solstice.configManager.getData(CoreConfig.class);
+                            var coreConfig = configManager().getData(CoreConfig.class);
                             var df = new SimpleDateFormat(coreConfig.dateTimeFormat);
 
                             var map = Map.of(

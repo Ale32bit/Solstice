@@ -1,7 +1,6 @@
 package me.alexdevs.solstice.mixin.modules.sign;
 
 import me.alexdevs.solstice.Solstice;
-import me.alexdevs.solstice.modules.ModuleProvider;
 import me.alexdevs.solstice.modules.sign.SignModule;
 import net.minecraft.server.network.FilteredText;
 import net.minecraft.world.entity.player.Player;
@@ -21,7 +20,7 @@ public abstract class FormatSignMixin {
     //? if >= 26.3 {
     /*@Inject(method = "updateSignText", at = @At("TAIL"))
     private void solstice$formatSignText(Player player, net.minecraft.world.level.block.entity.SignTextSlot slot, List<FilteredText> lines, CallbackInfo ci) {
-        if (ModuleProvider.SIGN.canFormatSign(player)) {
+        if (Solstice.getModule(SignModule.class).canFormatSign(player)) {
             try {
                 var self = (SignBlockEntity) (Object) this;
                 var current = self.getText(slot);
@@ -36,7 +35,7 @@ public abstract class FormatSignMixin {
     
     @Inject(method = "setMessages", at = @At("HEAD"), cancellable = true)
     private void solstice$formatSignText(Player player, List<FilteredText> messages, SignText text, CallbackInfoReturnable<SignText> cir) {
-        if (ModuleProvider.SIGN.canFormatSign(player)) {
+        if (Solstice.getModule(SignModule.class).canFormatSign(player)) {
             try {
                 text = SignModule.formatSign(messages, text);
                 cir.setReturnValue(text);

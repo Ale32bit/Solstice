@@ -11,7 +11,11 @@ import me.alexdevs.solstice.integrations.LuckPermsIntegration;
 import me.alexdevs.solstice.modules.tablist.data.TabListConfig;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.protocol.game.ClientboundTabListPacket;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.core.Scheduler;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -22,9 +26,11 @@ import java.util.concurrent.TimeUnit;
 public class TabListModule extends ModuleBase.Toggleable {
     private MinecraftServer server;
     private ScheduledFuture<?> scheduledFuture = null;
+    private final Scheduler scheduler;
 
-    public TabListModule(SolsticeIdentifier id) {
-        super(id);
+    public TabListModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, Scheduler scheduler) {
+        super(Solstice.ID.withPath("tablist"), configManager, localeManager, serverData, playerData);
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -45,7 +51,7 @@ public class TabListModule extends ModuleBase.Toggleable {
     }
 
     public TabListConfig getConfig() {
-        return Solstice.configManager.getData(TabListConfig.class);
+        return configManager().getData(TabListConfig.class);
     }
 
     private void schedule() {
@@ -56,7 +62,7 @@ public class TabListModule extends ModuleBase.Toggleable {
         if (!config.enable)
             return;
 
-        scheduledFuture = Solstice.scheduler.scheduleAtFixedRate(this::updateTab, 0, config.delay, TimeUnit.MILLISECONDS);
+        scheduledFuture = scheduler.scheduleAtFixedRate(this::updateTab, 0, config.delay, TimeUnit.MILLISECONDS);
     }
 
     public void updateTab() {

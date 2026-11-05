@@ -4,25 +4,35 @@ import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.ServerLocation;
 import me.alexdevs.solstice.api.events.PlayerTeleportCallback;
 import me.alexdevs.solstice.api.module.ModuleBase;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.modules.back.commands.BackCommand;
 import me.alexdevs.solstice.modules.back.data.BackConfig;
 import me.alexdevs.solstice.modules.back.data.BackLocale;
 import me.alexdevs.solstice.modules.back.data.BackPlayerData;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Date;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import me.alexdevs.solstice.core.Scheduler;
 
 public class BackModule extends ModuleBase.Toggleable {
 
+    private final AtomicReference<MinecraftServer> serverRef;
+    private final Scheduler scheduler;
 
-    public BackModule(SolsticeIdentifier id) {
-        super(id);
+    public BackModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AtomicReference<MinecraftServer> serverRef, Scheduler scheduler) {
+        super(Solstice.ID.withPath("back"), configManager, localeManager, serverData, playerData);
+        this.serverRef = serverRef;
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -39,7 +49,7 @@ public class BackModule extends ModuleBase.Toggleable {
             if (!config.persistLocation) {
                 clearOfflinePlayerLastLocation(handler.getPlayer().getUUID());
             } else if (config.offlineClearTimeout >= 0) {
-                Solstice.scheduler.schedule(() -> clearOfflinePlayerLastLocation(handler.getPlayer().getUUID()), config.offlineClearTimeout, TimeUnit.SECONDS);
+                scheduler.schedule(() -> clearOfflinePlayerLastLocation(handler.getPlayer().getUUID()), config.offlineClearTimeout, TimeUnit.SECONDS);
             }
         });
 
@@ -58,7 +68,7 @@ public class BackModule extends ModuleBase.Toggleable {
     }
 
     public void clearOfflinePlayerLastLocation(UUID uuid) {
-        var isOnline = Solstice.server.getPlayerList().getPlayer(uuid) != null;
+        var isOnline = serverRef.get().getPlayerList().getPlayer(uuid) != null;
         if (isOnline)
             return;
 
@@ -94,11 +104,11 @@ public class BackModule extends ModuleBase.Toggleable {
     }
 
     public BackConfig getConfig() {
-        return Solstice.configManager.getData(BackConfig.class);
+        return configManager().getData(BackConfig.class);
     }
 
     public BackPlayerData getPlayerData(UUID uuid) {
-        return Solstice.playerData.get(uuid).getData(BackPlayerData.class);
+        return playerData().get(uuid).getData(BackPlayerData.class);
     }
 
     public static long getDateDifference(Date start, Date end) {

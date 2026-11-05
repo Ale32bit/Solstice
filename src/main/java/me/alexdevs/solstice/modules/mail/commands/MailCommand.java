@@ -13,7 +13,8 @@ import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.api.text.Components;
 import me.alexdevs.solstice.api.text.parser.MarkdownParser;
 import me.alexdevs.solstice.core.coreModule.CoreModule;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.core.coreModule.data.CoreConfig;
+import me.alexdevs.solstice.core.coreModule.data.CorePlayerData;
 import me.alexdevs.solstice.modules.mail.MailModule;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -83,8 +84,8 @@ public class MailCommand extends ModCommand<MailModule> {
                     "/mail read " + index
             );
 
-            var senderName = CoreModule.getUsername(mail.sender);
-            var dateFormatter = new SimpleDateFormat(CoreModule.getConfig().dateTimeFormat);
+            var senderName = CoreModule.getUsername(context.getSource().getServer(), mail.sender);
+            var dateFormatter = new SimpleDateFormat(configManager().getData(CoreConfig.class).dateTimeFormat);
             var placeholders = Map.of(
                     "index", Component.nullToEmpty(String.valueOf(index)),
                     "sender", Component.nullToEmpty(senderName),
@@ -114,7 +115,7 @@ public class MailCommand extends ModCommand<MailModule> {
 
         var mail = mails.get(index);
 
-        var username = CoreModule.getUsername(mail.sender);
+        var username = CoreModule.getUsername(context.getSource().getServer(), mail.sender);
 
         var replyButton = Components.buttonSuggest(
                 module.locale().raw("replyButton"),
@@ -127,8 +128,8 @@ public class MailCommand extends ModCommand<MailModule> {
                 "/mail delete " + index + 1
         );
 
-        var senderName = CoreModule.getUsername(mail.sender);
-        var dateFormatter = new SimpleDateFormat(CoreModule.getConfig().dateTimeFormat);
+        var senderName = CoreModule.getUsername(context.getSource().getServer(), mail.sender);
+        var dateFormatter = new SimpleDateFormat(configManager().getData(CoreConfig.class).dateTimeFormat);
         var message = MarkdownParser.defaultParser.parseNode(mail.message);
         //? if >= 26.1
         //var messageComponent = message.toComponent();
@@ -181,7 +182,7 @@ public class MailCommand extends ModCommand<MailModule> {
                 return 1;
             }
 
-            if (ModuleProvider.IGNORE.isIgnoring(recPlayer, sender))
+            if (module.getIgnoreModule().isIgnoring(recPlayer, sender))
                 return 0;
 
             var recContext = PlaceholderContext.of(recPlayer);

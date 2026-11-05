@@ -1,11 +1,13 @@
 package me.alexdevs.solstice.modules.tell;
 
+import me.alexdevs.solstice.Solstice;
+
 import eu.pb4.placeholders.api.PlaceholderContext;
 import me.alexdevs.solstice.api.utils.PlaceholderUtils;
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.api.text.Components;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.modules.ignore.IgnoreModule;
 import me.alexdevs.solstice.modules.notifications.NotificationsModule;
 import me.alexdevs.solstice.modules.tell.commands.ReplyCommand;
 import me.alexdevs.solstice.modules.tell.commands.TellCommand;
@@ -13,7 +15,10 @@ import me.alexdevs.solstice.modules.tell.data.TellLocale;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.HashMap;
@@ -22,9 +27,11 @@ import java.util.Map;
 public class TellModule extends ModuleBase.Toggleable {
     
     public final HashMap<String, String> lastSender = new HashMap<>();
+    private final IgnoreModule ignoreModule;
 
-    public TellModule(SolsticeIdentifier id) {
-        super(id);
+    public TellModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, IgnoreModule ignoreModule) {
+        super(Solstice.ID.withPath("tell"), configManager, localeManager, serverData, playerData);
+        this.ignoreModule = ignoreModule;
     }
 
     @Override
@@ -116,7 +123,7 @@ public class TellModule extends ModuleBase.Toggleable {
             source.sendSystemMessage(sourceText);
         }
         if (targetPlayer != null) {
-            if (!source.isPlayer() || !ModuleProvider.IGNORE.isIgnoring(targetPlayer, source.getPlayer())) {
+            if (!source.isPlayer() || !ignoreModule.isIgnoring(targetPlayer, source.getPlayer())) {
                 targetPlayer.sendSystemMessage(targetText);
                 NotificationsModule.notify(targetPlayer);
             }

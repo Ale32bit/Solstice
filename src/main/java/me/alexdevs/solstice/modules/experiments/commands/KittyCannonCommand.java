@@ -5,6 +5,7 @@ import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.api.utils.EntityUtils;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
+import me.alexdevs.solstice.core.Scheduler;
 import me.alexdevs.solstice.modules.experiments.ExperimentsModule;
 import me.alexdevs.solstice.modules.miscellaneous.DummyExplosion;
 import me.alexdevs.solstice.modules.miscellaneous.MiscellaneousModule;
@@ -17,8 +18,11 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 public class KittyCannonCommand extends ModCommand<ExperimentsModule> {
-    public KittyCannonCommand(ExperimentsModule module) {
+    private final Scheduler scheduler;
+
+    public KittyCannonCommand(ExperimentsModule module, Scheduler scheduler) {
         super(module);
+        this.scheduler = scheduler;
     }
 
     //? if >= 26.1
@@ -45,7 +49,7 @@ public class KittyCannonCommand extends ModCommand<ExperimentsModule> {
                         entity.setPos(player.getEyePosition().add(player.getLookAngle()));
                         world.addFreshEntity(entity);
 
-                        Solstice.scheduler.scheduleSync(() -> {
+                        scheduler.scheduleSync(() -> {
                             final var pos = entity.position();
                             DummyExplosion.spawn(world, pos, 0);
                             entity.remove(Entity.RemovalReason.DISCARDED);

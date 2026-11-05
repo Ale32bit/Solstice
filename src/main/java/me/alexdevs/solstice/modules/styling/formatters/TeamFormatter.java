@@ -1,9 +1,10 @@
 package me.alexdevs.solstice.modules.styling.formatters;
 
 import eu.pb4.placeholders.api.PlaceholderContext;
+import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.text.Components;
 import me.alexdevs.solstice.api.text.Format;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.modules.styling.StylingModule;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +23,7 @@ public class TeamFormatter {
             return false;
         }
 
-        var config = ModuleProvider.STYLING.getConfig();
+        var config = Solstice.getModule(StylingModule.class).getConfig();
         var isSent = params.chatType().value().chat().translationKey().equals("chat.type.team.sent");
         var format = isSent ? config.teamSentFormat : config.teamFormat;
 

@@ -12,7 +12,10 @@ import me.alexdevs.solstice.modules.info.data.InfoConfig;
 import me.alexdevs.solstice.modules.info.data.InfoLocale;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -32,8 +35,8 @@ public class InfoModule extends ModuleBase.Toggleable {
     public final String nameFilterRegex = "[^a-z0-9-]";
     private final Path infoDir;
 
-    public InfoModule(SolsticeIdentifier id) {
-        super(id);
+    public InfoModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("info"), configManager, localeManager, serverData, playerData);
         infoDir = Paths.configDirectory.resolve("info");
     }
 
@@ -84,7 +87,7 @@ public class InfoModule extends ModuleBase.Toggleable {
     }
 
     public InfoConfig getConfig() {
-        return Solstice.configManager.getData(InfoConfig.class);
+        return configManager().getData(InfoConfig.class);
     }
 
     public Component buildMotd(PlaceholderContext context) {

@@ -14,7 +14,10 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.*;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,8 +36,8 @@ public class PowerToolModule extends ModuleBase.Toggleable {
 
     private CommandDispatcher<CommandSourceStack> dispatcher;
 
-    public PowerToolModule(SolsticeIdentifier id) {
-        super(id);
+    public PowerToolModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("powertool"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -181,6 +184,6 @@ public class PowerToolModule extends ModuleBase.Toggleable {
     }
 
     public PowerToolPlayerData getData(UUID uuid) {
-        return Solstice.playerData.get(uuid).getData(PowerToolPlayerData.class);
+        return playerData().get(uuid).getData(PowerToolPlayerData.class);
     }
 }

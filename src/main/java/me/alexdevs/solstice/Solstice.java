@@ -1,28 +1,19 @@
 package me.alexdevs.solstice;
 
-import me.alexdevs.solstice.api.config.ConfigDataManager;
-import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.api.events.SolsticeEvents;
 import me.alexdevs.solstice.api.events.WorldSaveCallback;
-import me.alexdevs.solstice.core.*;
-import me.alexdevs.solstice.data.PlayerDataManager;
-import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.api.module.ModuleBase;
+import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.core.Modules;
 import me.alexdevs.solstice.integrations.ConnectorIntegration;
 import me.alexdevs.solstice.integrations.LuckPermsIntegration;
-import me.alexdevs.solstice.locale.LocaleManager;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.spongepowered.configurate.ConfigurateException;
-
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 
 public class Solstice implements DedicatedServerModInitializer {
@@ -30,17 +21,10 @@ public class Solstice implements DedicatedServerModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(Solstice.class);
     public static final SolsticeIdentifier ID = SolsticeIdentifier.of(MOD_ID, "");
 
-    public static final IConfigDataManager configManager = new ConfigDataManager(Paths.configDirectory.resolve("config.conf"));
-    public static final LocaleManager localeManager = new LocaleManager(Paths.configDirectory.resolve("locale.json"));
-    public static final ServerData serverData = new ServerData();
-    public static final PlayerDataManager playerData = new PlayerDataManager();
-    public static final Modules modules = new Modules();
-    private static final ConcurrentLinkedQueue<Runnable> nextTickRunnables = new ConcurrentLinkedQueue<>();
-    public static MinecraftServer server;
-    public static Scheduler scheduler = new Scheduler(1, nextTickRunnables);
-    public static final WarmUpManager warmUp = new WarmUpManager();
     private static Solstice INSTANCE;
-    private static final UserCache userCache = new UserCache(FabricLoader.getInstance().getGameDir().resolve("usercache.json").toFile());
+
+    private final CoreComponent coreComponent = CoreComponent.get();
+    private final Modules modules = new Modules(coreComponent.builtins());
 
     public Solstice() {
         INSTANCE = this;
@@ -50,12 +34,21 @@ public class Solstice implements DedicatedServerModInitializer {
         return INSTANCE;
     }
 
-    public static void nextTick(Runnable runnable) {
-        nextTickRunnables.add(runnable);
+    public CoreComponent getCoreComponent() {
+        return coreComponent;
     }
 
-    public static UserCache getUserCache() {
-        return userCache;
+    public Modules getModules() {
+        return modules;
+    }
+
+    public static <T extends ModuleBase> T getModule(Class<T> type) {
+        return getInstance().modules.getModule(type)
+                .orElseThrow(() -> new IllegalStateException("Module not registered: " + type.getName()));
+    }
+
+    public static void nextTick(Runnable runnable) {
+        getInstance().coreComponent.tickQueue().add(runnable);
     }
 
     @Override
@@ -64,54 +57,40 @@ public class Solstice implements DedicatedServerModInitializer {
         LOGGER.info("Initializing Solstice v{}...", modMeta.getVersion());
 
         ConnectorIntegration.register();
-        LuckPermsIntegration.register();
+        LuckPermsIntegration.register(coreComponent.scheduler());
+
 
         modules.register();
         modules.initModules();
 
-        ToggleableConfig.get().save();
-
-        try {
-            configManager.load();
-            configManager.save();
-
-        } catch (ConfigurateException e) {
-            LOGGER.error("Error while loading Solstice config! Refusing to continue!", e);
-            return;
-        }
-
-        try {
-            localeManager.load();
-            localeManager.save();
-        } catch (Exception e) {
-            LOGGER.error("Error while loading Solstice locale!", e);
-        }
+        coreComponent.toggleableConfig().save();
 
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-            Solstice.server = server;
+            coreComponent.serverRef().set(server);
+
             var path = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(MOD_ID);
             if (!path.toFile().exists()) {
                 path.toFile().mkdirs();
             }
+
+            var serverData = coreComponent.serverData();
+            var playerData = coreComponent.playerData();
+
             serverData.setDataPath(path.resolve("server.json"));
             playerData.setDataPath(path.resolve("players"));
 
             serverData.loadData(false);
         });
+
         ServerLifecycleEvents.SERVER_STARTED.register(server -> SolsticeEvents.READY.invoker().onReady(INSTANCE, server));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> scheduler.shutdownNow());
+
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> coreComponent.scheduler().shutdownNow());
+
         WorldSaveCallback.EVENT.register((server1, suppressLogs, flush, force) -> {
-            serverData.save();
-            playerData.saveAll();
+            coreComponent.serverData().save();
+            coreComponent.playerData().saveAll();
         });
 
-        ServerTickEvents.START_SERVER_TICK.register(server -> {
-            nextTickRunnables.forEach(Runnable::run);
-            nextTickRunnables.clear();
-        });
-    }
-
-    public void broadcast(Component text) {
-        server.getPlayerList().broadcastSystemMessage(text, false);
+        ServerTickEvents.START_SERVER_TICK.register(server -> coreComponent.tickQueue().runAll());
     }
 }

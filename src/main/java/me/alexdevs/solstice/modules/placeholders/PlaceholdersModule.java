@@ -1,16 +1,22 @@
 package me.alexdevs.solstice.modules.placeholders;
 
+import me.alexdevs.solstice.Solstice;
+
 import eu.pb4.placeholders.api.PlaceholderResult;
 import eu.pb4.placeholders.api.Placeholders;
 import me.alexdevs.solstice.api.module.ModuleBase;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 
 public class PlaceholdersModule extends ModuleBase.Toggleable {
 
     public static final String ENTITY = "entity";
 
-    public PlaceholdersModule(SolsticeIdentifier id) {
-        super(id);
+    public PlaceholdersModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("placeholders"), configManager, localeManager, serverData, playerData);
     }
 
     @Override

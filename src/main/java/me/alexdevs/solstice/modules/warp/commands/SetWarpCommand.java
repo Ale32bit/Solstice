@@ -39,7 +39,7 @@ public class SetWarpCommand extends ModCommand<WarpModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var serverData = Solstice.serverData.getData(WarpServerData.class);
+        var serverData = serverData().getData(WarpServerData.class);
 
         var warps = serverData.warps;
 

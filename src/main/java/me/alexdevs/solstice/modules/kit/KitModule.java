@@ -1,13 +1,18 @@
 package me.alexdevs.solstice.modules.kit;
 
 import me.alexdevs.solstice.Solstice;
+
+import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.api.events.SolsticeEvents;
 import me.alexdevs.solstice.api.module.ModuleBase;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.modules.kit.commands.KitCommand;
 import me.alexdevs.solstice.modules.kit.commands.KitsCommand;
 import me.alexdevs.solstice.modules.kit.data.*;
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -15,10 +20,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 public class KitModule extends ModuleBase.Toggleable {
-    
 
-    public KitModule(SolsticeIdentifier id) {
-        super(id);
+    public KitModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("kit"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -41,16 +45,16 @@ public class KitModule extends ModuleBase.Toggleable {
     }
 
     public Map<String, Kit> getKits() {
-        return Solstice.serverData.getData(KitServerData.class).kits;
+        return serverData().getData(KitServerData.class).kits;
     }
 
-    public boolean createKit(String name, List<ItemStack> items) {
+    public boolean createKit(MinecraftServer server, String name, List<ItemStack> items) {
         var kits = getKits();
         if (kits.containsKey(name)) {
             return false;
         }
         var kit = new Kit();
-        kit.itemStacks = items.stream().map(Utils::serializeItemStack).toList();
+        kit.itemStacks = items.stream().map(item -> Utils.serializeItemStack(server, item)).toList();
         kits.put(name, kit);
         return true;
     }
@@ -63,9 +67,9 @@ public class KitModule extends ModuleBase.Toggleable {
      * @param name   Kit name
      */
     public void claimKit(ServerPlayer player, String name) {
-        var playerData = Solstice.playerData.get(player).getData(KitPlayerData.class);
+        var playerData = playerData().get(player).getData(KitPlayerData.class);
         var kit = getKits().get(name);
-        var items = kit.getItemStacks();
+        var items = kit.getItemStacks(player.getServer());
         var inventory = player.getInventory();
         for (var stack : items) {
             inventory.add(stack);
@@ -81,7 +85,7 @@ public class KitModule extends ModuleBase.Toggleable {
      * @return Whether the player has permission to claim the kit.
      */
     public boolean hasKitPermission(ServerPlayer player, String name) {
-        var config = Solstice.configManager.getData(KitConfig.class);
+        var config = configManager().getData(KitConfig.class);
         if (config.requirePermission) {
             return Permissions.check(player, getPermissionNode("kits." + name), 2);
         } else {
@@ -99,7 +103,7 @@ public class KitModule extends ModuleBase.Toggleable {
      */
     public boolean couldClaimKit(ServerPlayer player, String name) {
         var kit = getKits().get(name);
-        var playerData = Solstice.playerData.get(player).getData(KitPlayerData.class);
+        var playerData = playerData().get(player).getData(KitPlayerData.class);
         if (kit.oneTime && playerData.claimedKits.containsKey(name)) {
             return false;
         }

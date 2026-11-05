@@ -51,7 +51,7 @@ public class GodCommand extends ModCommand<GodModule> {
         abilities.invulnerable = !abilities.invulnerable;
         player.onUpdateAbilities();
 
-        var data = Solstice.playerData.get(player).getData(GodPlayerData.class);
+        var data = playerData().get(player).getData(GodPlayerData.class);
         data.invulnerabilityEnabled = abilities.invulnerable;
 
         Component text;

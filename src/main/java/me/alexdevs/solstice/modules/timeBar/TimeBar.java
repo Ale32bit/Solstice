@@ -6,6 +6,7 @@ import me.alexdevs.solstice.api.command.TimeSpan;
 import me.alexdevs.solstice.api.text.Format;
 import net.minecraft.network.chat.Component;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.bossevents.CustomBossEvent;
 import net.minecraft.world.BossEvent;
 
@@ -18,9 +19,11 @@ public class TimeBar {
     private final String label;
     private final int time;
     private final boolean countdown;
+    private final MinecraftServer server;
     private int elapsedSeconds = 0;
 
-    public TimeBar(String label, int time, boolean countdown, BossEvent.BossBarColor color, BossEvent.BossBarOverlay style) {
+    public TimeBar(MinecraftServer server, String label, int time, boolean countdown, BossEvent.BossBarColor color, BossEvent.BossBarOverlay style) {
+        this.server = server;
         //? if >= 26.1
         //this.bossBar = new CustomBossEvent(uuid, SolsticeIdentifier.of(Solstice.MOD_ID, uuid.toString()).get(), Component.nullToEmpty(label), () -> {});
         //? if < 26.1
@@ -52,7 +55,7 @@ public class TimeBar {
                 "remaining_time", Component.nullToEmpty(remainingTime)
         );
 
-        var serverContext = PlaceholderUtils.of(Solstice.server);
+        var serverContext = PlaceholderUtils.of(server);
 
         return Format.parse(labelString, serverContext, placeholders);
     }

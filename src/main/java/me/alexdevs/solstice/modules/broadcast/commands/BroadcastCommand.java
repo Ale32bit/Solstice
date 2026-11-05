@@ -33,7 +33,7 @@ public class BroadcastCommand extends ModCommand<BroadcastModule> {
                 .requires(require(2))
                 .then(argument("message", StringArgumentType.greedyString())
                         .executes(context -> {
-                            var config = Solstice.configManager.getData(BroadcastConfig.class);
+                            var config = configManager().getData(BroadcastConfig.class);
 
                             var message = StringArgumentType.getString(context, "message");
                             var serverContext = PlaceholderUtils.of(context.getSource());
@@ -42,7 +42,7 @@ public class BroadcastCommand extends ModCommand<BroadcastModule> {
                                     "message", Format.parse(message, serverContext)
                             );
 
-                            Solstice.getInstance().broadcast(Format.parse(config.format, placeholders));
+                            context.getSource().getServer().getPlayerList().broadcastSystemMessage(Format.parse(config.format, placeholders), false);
 
                             return 1;
                         }));

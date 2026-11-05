@@ -9,7 +9,8 @@ import me.alexdevs.solstice.api.command.LocalGameProfile;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.api.text.Format;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
-import me.alexdevs.solstice.core.coreModule.CoreModule;
+import me.alexdevs.solstice.core.coreModule.data.CoreConfig;
+import me.alexdevs.solstice.core.coreModule.data.CorePlayerData;
 import me.alexdevs.solstice.modules.seen.SeenModule;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
@@ -58,11 +59,11 @@ public class SeenCommand extends ModCommand<SeenModule> {
                                 extended = true;
                             }
 
-                            var config = CoreModule.getConfig();
+                            var config = configManager().getData(CoreConfig.class);
 
                             var dateFormatter = new SimpleDateFormat(config.dateTimeFormat);
                             var player = source.getServer().getPlayerList().getPlayer(PlayerUtils.getId(profile));
-                            var playerData = CoreModule.getPlayerData(PlayerUtils.getId(profile));
+                            var playerData = playerData().get(PlayerUtils.getId(profile)).getData(CorePlayerData.class);
 
                             if(playerData.firstJoinedDate == null) {
                                 source.sendSuccess(() -> module.locale().get("playerNotFound"), false);

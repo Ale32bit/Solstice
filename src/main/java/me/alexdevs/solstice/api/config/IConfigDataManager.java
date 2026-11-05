@@ -28,12 +28,12 @@ public interface IConfigDataManager {
     /**
      * Save the config file to disk.
      */
-    void save();
+    ConfigDataManager save();
 
     /**
      * Load the config file from disk, overwriting the loaded config.
      */
-    void load() throws ConfigurateException;
+    ConfigDataManager load() throws ConfigurateException;
 
     /**
      * Get the path of the configuration file.

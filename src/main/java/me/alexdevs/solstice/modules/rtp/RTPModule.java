@@ -9,7 +9,10 @@ import me.alexdevs.solstice.modules.rtp.data.RTPConfig;
 import me.alexdevs.solstice.modules.rtp.data.RTPLocale;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.resources.ResourceKey;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.biome.Biome;
 
@@ -19,8 +22,8 @@ public class RTPModule extends ModuleBase.Toggleable {
 
     private final ArrayList<Locator> locators = new ArrayList<>();
 
-    public RTPModule(SolsticeIdentifier id) {
-        super(id);
+    public RTPModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("rtp"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -34,7 +37,7 @@ public class RTPModule extends ModuleBase.Toggleable {
     }
 
     public RTPConfig getConfig() {
-        return Solstice.configManager.getData(RTPConfig.class);
+        return configManager().getData(RTPConfig.class);
     }
 
     public Locator createLocator(ServerPlayer player) {

@@ -12,6 +12,8 @@ import me.alexdevs.solstice.api.text.Format;
 import me.alexdevs.solstice.api.utils.PlaceholderUtils;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
 import me.alexdevs.solstice.core.coreModule.CoreModule;
+import me.alexdevs.solstice.core.coreModule.data.CoreConfig;
+import me.alexdevs.solstice.core.coreModule.data.CorePlayerData;
 import me.alexdevs.solstice.modules.note.NoteModule;
 import me.alexdevs.solstice.modules.note.data.Note;
 import me.lucko.fabric.api.permissions.v0.Permissions;
@@ -89,8 +91,8 @@ public class NotesCommand extends ModCommand<NoteModule> {
                     "/notes " + PlayerUtils.getName(profile) + " check " + i
             );
 
-            var senderName = CoreModule.getUsername(note.createdBy);
-            var dateFormatter = new SimpleDateFormat(CoreModule.getConfig().dateTimeFormat);
+            var senderName = CoreModule.getUsername(context.getSource().getServer(), note.createdBy);
+            var dateFormatter = new SimpleDateFormat(configManager().getData(CoreConfig.class).dateTimeFormat);
             var placeholders = Map.of(
                     "index", Component.nullToEmpty(String.valueOf(i)),
                     "operator", Component.nullToEmpty(senderName),
@@ -126,8 +128,8 @@ public class NotesCommand extends ModCommand<NoteModule> {
                 "/note " + PlayerUtils.getName(user) + " delete " + index
         );
 
-        var operator = CoreModule.getUsername(note.createdBy);
-        var dateFormatter = new SimpleDateFormat(CoreModule.getConfig().dateTimeFormat);
+        var operator = CoreModule.getUsername(context.getSource().getServer(), note.createdBy);
+        var dateFormatter = new SimpleDateFormat(configManager().getData(CoreConfig.class).dateTimeFormat);
         var placeholders = Map.of(
                 "operator", Component.nullToEmpty(operator),
                 "date", Component.nullToEmpty(dateFormatter.format(note.creationDate)),

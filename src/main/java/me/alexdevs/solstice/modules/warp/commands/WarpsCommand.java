@@ -30,7 +30,7 @@ public class WarpsCommand extends ModCommand<WarpModule> {
                 .requires(require(true))
                 .executes(context -> {
                     var source = context.getSource();
-                    var serverDate = Solstice.serverData.getData(WarpServerData.class);
+                    var serverDate = serverData().getData(WarpServerData.class);
                     var warpList = serverDate.warps.keySet().stream().sorted().toList();
                     var sourceContext = PlaceholderUtils.of(source);
 

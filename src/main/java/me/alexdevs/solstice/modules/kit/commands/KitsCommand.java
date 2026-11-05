@@ -81,7 +81,7 @@ public class KitsCommand extends ModCommand<KitModule> {
 
             var canClaim = module.couldClaimKit(player, kitName);
 
-            var icon = kit.getIcon();
+            var icon = kit.getIcon(context.getSource().getServer());
 
             var placeholders = Map.of(
                     "kit", Component.nullToEmpty(kitName)

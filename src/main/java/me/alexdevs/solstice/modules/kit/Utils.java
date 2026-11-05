@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -18,20 +19,20 @@ public class Utils {
 
 
 
-    public static String serializeItemStack(ItemStack itemStack) {
-        var registry = Solstice.server.registryAccess();
+    public static String serializeItemStack(MinecraftServer server, ItemStack itemStack) {
+        var registry = server.registryAccess();
         var registryOps = RegistryOps.create(NbtOps.INSTANCE, registry);
         return ItemStack.CODEC.encodeStart(registryOps, itemStack).getOrThrow().toString();
     }
 
-    public static ItemStack deserializeItemStack(String string) throws CommandSyntaxException {
+    public static ItemStack deserializeItemStack(MinecraftServer server, String string) throws CommandSyntaxException {
         //? if >= 1.21.11 {
-        /*var registry = Solstice.server.registryAccess();
+        /*var registry = server.registryAccess();
         var registryOps = RegistryOps.create(NbtOps.INSTANCE, registry);
         var tag = TagParser.parseCompoundFully(string);
         return ItemStack.OPTIONAL_CODEC.parse(registryOps, tag).getOrThrow();
         *///? } elif >= 1.21.1 {
-        var registry = Solstice.server.registryAccess();
+        var registry = server.registryAccess();
         return ItemStack.parseOptional(registry, TagParser.parseTag(string));
         //? }
     }

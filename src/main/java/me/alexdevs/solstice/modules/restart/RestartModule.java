@@ -7,12 +7,15 @@ import me.alexdevs.solstice.api.events.TimeBarEvents;
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
 import me.alexdevs.solstice.integrations.ConnectorIntegration;
-import me.alexdevs.solstice.modules.ModuleProvider;
 import me.alexdevs.solstice.modules.restart.commands.RestartCommand;
 import me.alexdevs.solstice.modules.restart.data.RestartConfig;
 import me.alexdevs.solstice.modules.restart.data.RestartLocale;
 import me.alexdevs.solstice.modules.timeBar.TimeBar;
 import me.alexdevs.solstice.modules.timeBar.TimeBarModule;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEvent;
@@ -26,8 +29,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import me.alexdevs.solstice.core.Scheduler;
 public class RestartModule extends ModuleBase.Toggleable {
-    
+
 
     private static final BossEvent.BossBarColor fallbackBarColor = BossEvent.BossBarColor.RED;
     private static final BossEvent.BossBarOverlay fallbackBarStyle = BossEvent.BossBarOverlay.NOTCHED_10;
@@ -35,9 +40,15 @@ public class RestartModule extends ModuleBase.Toggleable {
     private TimeBar restartBar = null;
     private SoundEvent sound;
     private ScheduledFuture<?> currentSchedule = null;
+    private final TimeBarModule timeBarModule;
+    private final AtomicReference<MinecraftServer> serverRef;
+    private final Scheduler scheduler;
 
-    public RestartModule(SolsticeIdentifier id) {
-        super(id);
+    public RestartModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, TimeBarModule timeBarModule, AtomicReference<MinecraftServer> serverRef, Scheduler scheduler) {
+        super(Solstice.ID.withPath("restart"), configManager, localeManager, serverData, playerData);
+        this.timeBarModule = timeBarModule;
+        this.serverRef = serverRef;
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -80,14 +91,14 @@ public class RestartModule extends ModuleBase.Toggleable {
 
     @Override
     public boolean isEnabled() {
-        if(!ModuleProvider.TIMEBAR.isEnabled())
+        if(!timeBarModule.isEnabled())
             return false;
         
         return super.isEnabled();
     }
 
     public RestartConfig getConfig() {
-        return Solstice.configManager.getData(RestartConfig.class);
+        return configManager().getData(RestartConfig.class);
     }
 
     public BossEvent.BossBarOverlay getBarStyle() {
@@ -113,7 +124,7 @@ public class RestartModule extends ModuleBase.Toggleable {
     public void restart() {
         if (!ConnectorIntegration.isForge()) {
             var kickMessage = locale().get("kickMessage");
-            for (var player : Solstice.server.getPlayerList().getPlayers()) {
+            for (var player : serverRef.get().getPlayerList().getPlayers()) {
                 try {
                     player.connection.disconnect(kickMessage);
                 } catch (Exception e) {
@@ -124,7 +135,7 @@ public class RestartModule extends ModuleBase.Toggleable {
             Solstice.LOGGER.warn("Kicking players with restart message is not compatible with Forge at the moment.");
         }
 
-        Solstice.server.halt(false);
+        serverRef.get().halt(false);
     }
 
     private void setup() {
@@ -144,8 +155,7 @@ public class RestartModule extends ModuleBase.Toggleable {
             return;
         }
 
-        var timeBar = Solstice.modules.getModule(TimeBarModule.class);
-        restartBar = ModuleProvider.TIMEBAR.startTimeBar(
+        restartBar = timeBarModule.startTimeBar(
                 message,
                 seconds,
                 getBarColor(),
@@ -165,9 +175,8 @@ public class RestartModule extends ModuleBase.Toggleable {
     }
 
     public void cancel() {
-        var timeBar = Solstice.modules.getModule(TimeBarModule.class);
         if (restartBar != null) {
-            ModuleProvider.TIMEBAR.cancelTimeBar(restartBar);
+            timeBarModule.cancelTimeBar(restartBar);
             RestartEvents.CANCELED.invoker().onCancel(restartBar);
             restartBar = null;
         }
@@ -179,9 +188,8 @@ public class RestartModule extends ModuleBase.Toggleable {
     }
 
     private void notifyRestart(MinecraftServer server, TimeBar bar) {
-        var solstice = Solstice.getInstance();
         var text = bar.parseLabel(locale().raw("chatMessage"));
-        solstice.broadcast(text);
+        server.getPlayerList().broadcastSystemMessage(text, false);
 
         var pitch = getConfig().restartSoundPitch;
         server.getPlayerList().getPlayers().forEach(player -> PlayerUtils.playSound(player,sound, 1f, pitch));
@@ -196,7 +204,7 @@ public class RestartModule extends ModuleBase.Toggleable {
         var barTime = getConfig().restartNotifications.stream().max(Integer::compareTo).orElse(600);
         var barStartTime = delay - barTime;
 
-        currentSchedule = Solstice.scheduler.schedule(() -> schedule(barTime, locale().raw("barLabel"), RestartEvents.RestartType.AUTOMATIC), barStartTime, TimeUnit.SECONDS);
+        currentSchedule = scheduler.schedule(() -> schedule(barTime, locale().raw("barLabel"), RestartEvents.RestartType.AUTOMATIC), barStartTime, TimeUnit.SECONDS);
 
         Solstice.LOGGER.info("Restart scheduled for in {} seconds", delay);
         return delay;

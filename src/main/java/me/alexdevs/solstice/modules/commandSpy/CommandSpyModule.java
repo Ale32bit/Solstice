@@ -8,15 +8,18 @@ import me.alexdevs.solstice.modules.commandSpy.data.CommandSpyConfig;
 import me.alexdevs.solstice.modules.commandSpy.data.CommandSpyLocale;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.network.chat.Component;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 
 import java.util.Map;
 
 public class CommandSpyModule extends ModuleBase.Toggleable {
     
 
-    public CommandSpyModule(SolsticeIdentifier id) {
-        super(id);
+    public CommandSpyModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("commandspy"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -62,6 +65,6 @@ public class CommandSpyModule extends ModuleBase.Toggleable {
         if(!isEnabled())
             return false;
 
-        return Solstice.configManager.getData(CommandSpyConfig.class).ignoredCommands.contains(command);
+        return configManager().getData(CommandSpyConfig.class).ignoredCommands.contains(command);
     }
 }

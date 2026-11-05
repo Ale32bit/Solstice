@@ -3,21 +3,23 @@ package me.alexdevs.solstice.modules.ignore;
 import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.events.AllowP2PMessageCallback;
 import me.alexdevs.solstice.api.module.ModuleBase;
-import me.alexdevs.solstice.modules.ModuleProvider;
 import me.alexdevs.solstice.modules.ignore.commands.IgnoreCommand;
 import me.alexdevs.solstice.modules.ignore.commands.IgnoreListCommand;
 import me.alexdevs.solstice.modules.ignore.data.IgnoreLocale;
 import me.alexdevs.solstice.modules.ignore.data.IgnorePlayerData;
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.UUID;
 public class IgnoreModule extends ModuleBase.Toggleable {
 
 
-    public IgnoreModule(SolsticeIdentifier id) {
-        super(id);
+    public IgnoreModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("ignore"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -32,7 +34,7 @@ public class IgnoreModule extends ModuleBase.Toggleable {
     }
 
     public IgnorePlayerData getPlayerData(UUID playerUuid) {
-        return Solstice.playerData.get(playerUuid).getData(IgnorePlayerData.class);
+        return playerData().get(playerUuid).getData(IgnorePlayerData.class);
     }
 
     public boolean isIgnoring(ServerPlayer player, ServerPlayer target) {

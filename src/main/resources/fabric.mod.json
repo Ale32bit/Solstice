@@ -24,9 +24,6 @@
   "entrypoints": {
     "server": [
       "me.alexdevs.solstice.Solstice"
-    ],
-    "solstice": [
-      "me.alexdevs.solstice.modules.ModuleProvider"
     ]
   },
   "mixins": [

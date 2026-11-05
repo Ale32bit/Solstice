@@ -69,7 +69,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                             var source = context.getSource();
                             var player = source.getPlayerOrException();
                             var profile = LocalGameProfile.getProfile(context, "player");
-                            var targetOnline = PlayerUtils.isOnline(PlayerUtils.getId(profile));
+                            var targetOnline = PlayerUtils.isOnline(source.getServer(), PlayerUtils.getId(profile));
 
                             if (!targetOnline && !Permissions.check(player, getPermissionNode("offline"), 3)) {
                                 source.sendSuccess(() -> module.locale().get("offlineNotAllowed"), false);
@@ -84,7 +84,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                                     return 0;
                                 }
                             } else {
-                                target = PlayerUtils.loadOfflinePlayer(profile);
+                                target = PlayerUtils.loadOfflinePlayer(source.getServer(), profile);
                                 if (Permissions.check(profile, getPermissionNode("exempt"), 3, source.getServer()).getNow(false)) {
                                     source.sendSuccess(() -> module.locale().get("exempt"), false);
                                     return 0;
@@ -102,7 +102,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                                 //? if < 1.21.11
                                 public void onClose() {
                                     if (!targetOnline) {
-                                        PlayerUtils.saveOfflinePlayer(target);
+                                        PlayerUtils.saveOfflinePlayer(source.getServer(), target);
                                     }
                                 }
                             };
@@ -141,7 +141,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                                     var source = context.getSource();
                                     var player = source.getPlayerOrException();
                                     var profile = LocalGameProfile.getProfile(context, "player");
-                                    var targetOnline = PlayerUtils.isOnline(PlayerUtils.getId(profile));
+                                    var targetOnline = PlayerUtils.isOnline(source.getServer(), PlayerUtils.getId(profile));
 
                                     if (!targetOnline && !Permissions.check(player, getPermissionNode("offline"), 3)) {
                                         source.sendSuccess(() -> module.locale().get("offlineNotAllowed"), false);
@@ -156,7 +156,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                                             return 0;
                                         }
                                     } else {
-                                        target = PlayerUtils.loadOfflinePlayer(profile);
+                                        target = PlayerUtils.loadOfflinePlayer(source.getServer(), profile);
                                         if (Permissions.check(profile, getPermissionNode("exempt"), 3, source.getServer()).getNow(false)) {
                                             source.sendSuccess(() -> module.locale().get("exempt"), false);
                                             return 0;
@@ -206,7 +206,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                                         //? if < 1.21.11
                                         public void onClose() {
                                             if (!targetOnline) {
-                                                PlayerUtils.saveOfflinePlayer(target);
+                                                PlayerUtils.saveOfflinePlayer(source.getServer(), target);
                                             }
                                         }
                                     };

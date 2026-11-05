@@ -36,7 +36,7 @@ public class WarpCommand extends ModCommand<WarpModule> {
                 .then(argument("name", StringArgumentType.word())
                         .suggests((context, builder) -> {
                             var player = context.getSource().getPlayerOrException();
-                            var serverData = Solstice.serverData.getData(WarpServerData.class);
+                            var serverData = serverData().getData(WarpServerData.class);
                             var warps = serverData.warps.keySet().stream().filter(serverPosition -> module.canUseWarp(player, serverPosition)).sorted();
                             return SharedSuggestionProvider.suggest(warps, builder);
                         })
@@ -45,7 +45,7 @@ public class WarpCommand extends ModCommand<WarpModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var serverDate = Solstice.serverData.getData(WarpServerData.class);
+        var serverDate = serverData().getData(WarpServerData.class);
         var warps = serverDate.warps;
         var playerContext = PlaceholderContext.of(player);
 

@@ -3,7 +3,6 @@ package me.alexdevs.solstice.modules.notifications;
 import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
-import me.alexdevs.solstice.modules.ModuleProvider;
 import me.alexdevs.solstice.modules.afk.AfkModule;
 import me.alexdevs.solstice.modules.notifications.commands.NotificationsCommand;
 import me.alexdevs.solstice.modules.notifications.data.NotificationsConfig;
@@ -11,6 +10,10 @@ import me.alexdevs.solstice.modules.notifications.data.NotificationsLocale;
 import me.alexdevs.solstice.modules.notifications.data.NotificationsPlayerData;
 import me.alexdevs.solstice.modules.notifications.data.PlayerNotificationSettings;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -18,8 +21,10 @@ import net.minecraft.sounds.SoundSource;
 
 public class NotificationsModule extends ModuleBase.Toggleable {
     private static NotificationsModule instance;
-    public NotificationsModule(SolsticeIdentifier id) {
-        super(id);
+    private final AfkModule afkModule;
+    public NotificationsModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AfkModule afkModule) {
+        super(Solstice.ID.withPath("notifications"), configManager, localeManager, serverData, playerData);
+        this.afkModule = afkModule;
         instance = this;
     }
 
@@ -58,11 +63,11 @@ public class NotificationsModule extends ModuleBase.Toggleable {
     }
 
     public NotificationsConfig getConfig() {
-        return Solstice.configManager.getData(NotificationsConfig.class);
+        return configManager().getData(NotificationsConfig.class);
     }
 
     public NotificationsPlayerData getPlayerData(ServerPlayer player) {
-        return Solstice.playerData.get(player).getData(NotificationsPlayerData.class);
+        return playerData().get(player).getData(NotificationsPlayerData.class);
     }
 
     public PlayerNotificationSettings getPlayerSettings(ServerPlayer player) {
@@ -88,7 +93,6 @@ public class NotificationsModule extends ModuleBase.Toggleable {
         if (!data.enable)
             return false;
 
-        var afkModule = ModuleProvider.AFK;
         if (afkModule.isEnabled()) {
             return afkModule.isPlayerAfk(player) || !settings.afkOnly();
         }

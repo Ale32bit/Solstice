@@ -13,7 +13,10 @@ import me.alexdevs.solstice.modules.customName.data.CustomNameConfig;
 import me.alexdevs.solstice.modules.customName.data.CustomNameLocale;
 import me.alexdevs.solstice.modules.customName.data.CustomNamePlayerData;
 import net.minecraft.network.chat.MutableComponent;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,8 +25,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 public class CustomNameModule extends ModuleBase.Toggleable {
-    public CustomNameModule(SolsticeIdentifier id) {
-        super(id);
+    public CustomNameModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("customname"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -36,7 +39,7 @@ public class CustomNameModule extends ModuleBase.Toggleable {
     }
 
     public CustomNameConfig getConfig() {
-        return Solstice.configManager.getData(CustomNameConfig.class);
+        return configManager().getData(CustomNameConfig.class);
     }
 
     public Pattern getNicknameFilter() {
@@ -76,7 +79,7 @@ public class CustomNameModule extends ModuleBase.Toggleable {
 
     public String getResolvedUsername(ServerPlayer player) {
         var format = fetchUsernameFormat(player);
-        var playerData = Solstice.playerData.get(player).getData(CustomNamePlayerData.class);
+        var playerData = playerData().get(player).getData(CustomNamePlayerData.class);
         var name = playerData.nickname == null ? PlayerUtils.getName(player.getGameProfile()) : playerData.nickname;
 
         var prefix = LuckPermsIntegration.getPrefix(player);
@@ -106,7 +109,7 @@ public class CustomNameModule extends ModuleBase.Toggleable {
     }
 
     public @Nullable String getCustomName(UUID uuid) {
-        var playerData = Solstice.playerData.get(uuid).getData(CustomNamePlayerData.class);
+        var playerData = playerData().get(uuid).getData(CustomNamePlayerData.class);
         return playerData.nickname;
     }
 
@@ -128,7 +131,7 @@ public class CustomNameModule extends ModuleBase.Toggleable {
             }
         }
 
-        var playerData = Solstice.playerData.get(uuid).getData(CustomNamePlayerData.class);
+        var playerData = playerData().get(uuid).getData(CustomNamePlayerData.class);
         playerData.nickname = name;
 
         return true;
@@ -139,7 +142,7 @@ public class CustomNameModule extends ModuleBase.Toggleable {
     }
 
     public void clearCustomName(UUID uuid) {
-        var playerData = Solstice.playerData.get(uuid).getData(CustomNamePlayerData.class);
+        var playerData = playerData().get(uuid).getData(CustomNamePlayerData.class);
         playerData.nickname = null;
     }
 }

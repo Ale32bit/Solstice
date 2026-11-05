@@ -35,8 +35,8 @@ public class NearCommand extends ModCommand<NearModule> {
     public LiteralArgumentBuilder<CommandSourceStack> command(String name) {
         return literal(name)
                 .requires(require(2))
-                .executes(context -> execute(context, Solstice.configManager.getData(NearConfig.class).defaultRange, context.getSource().getPlayerOrException()))
-                .then(argument("range", IntegerArgumentType.integer(0, Solstice.configManager.getData(NearConfig.class).maxRange))
+                .executes(context -> execute(context, configManager().getData(NearConfig.class).defaultRange, context.getSource().getPlayerOrException()))
+                .then(argument("range", IntegerArgumentType.integer(0, configManager().getData(NearConfig.class).maxRange))
                         .executes(context -> execute(context, IntegerArgumentType.getInteger(context, "range"), context.getSource().getPlayerOrException())));
     }
 

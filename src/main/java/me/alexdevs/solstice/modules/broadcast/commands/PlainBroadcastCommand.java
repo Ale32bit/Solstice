@@ -34,7 +34,7 @@ public class PlainBroadcastCommand extends ModCommand<BroadcastModule> {
                             var message = StringArgumentType.getString(context, "message");
                             var serverContext = PlaceholderUtils.of(context.getSource());
 
-                            Solstice.getInstance().broadcast(Format.parse(message, serverContext));
+                            context.getSource().getServer().getPlayerList().broadcastSystemMessage(Format.parse(message, serverContext), false);
 
                             return 1;
                         }));

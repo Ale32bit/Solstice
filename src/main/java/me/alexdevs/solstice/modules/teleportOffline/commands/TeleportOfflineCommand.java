@@ -38,7 +38,7 @@ public class TeleportOfflineCommand extends ModCommand<TeleportOfflineModule> {
 
                             var gameProfile = LocalGameProfile.getProfile(context, "player");
 
-                            var targetData = Solstice.playerData.get(gameProfile).getData(CorePlayerData.class);
+                            var targetData = playerData().get(gameProfile).getData(CorePlayerData.class);
                             if (targetData == null || targetData.logoffPosition == null) {
                                 source.sendFailure(Component.nullToEmpty("Could not find location of offline player"));
                                 return 0;

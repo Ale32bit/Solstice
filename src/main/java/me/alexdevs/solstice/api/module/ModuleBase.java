@@ -1,8 +1,11 @@
 package me.alexdevs.solstice.api.module;
 
-import me.alexdevs.solstice.Solstice;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.core.ToggleableConfig;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.Locale;
+import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 
 import java.util.*;
@@ -15,8 +18,33 @@ public abstract class ModuleBase implements Comparable<ModuleBase> {
     protected Class<?> playerDataClass = null;
     protected Class<?> serverDataClass = null;
 
-    public ModuleBase(SolsticeIdentifier id) {
+    private final IConfigDataManager configManager;
+    private final LocaleManager localeManager;
+    private final ServerData serverData;
+    private final PlayerDataManager playerData;
+
+    public ModuleBase(SolsticeIdentifier id, IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
         this.id = id;
+        this.configManager = configManager;
+        this.localeManager = localeManager;
+        this.serverData = serverData;
+        this.playerData = playerData;
+    }
+
+    protected ServerData serverData() {
+        return serverData;
+    }
+
+    protected PlayerDataManager playerData() {
+        return playerData;
+    }
+
+    protected IConfigDataManager configManager() {
+        return configManager;
+    }
+
+    protected LocaleManager localeManager() {
+        return localeManager;
     }
 
     /**
@@ -43,27 +71,27 @@ public abstract class ModuleBase implements Comparable<ModuleBase> {
     }
 
     public Locale locale() {
-        return Solstice.localeManager.getLocale(id);
+        return localeManager.getLocale(id);
     }
 
     public <T> void registerConfig(Class<T> clazz, Supplier<T> creator) {
-        Solstice.configManager.registerData(this.id, clazz, creator);
+        configManager.registerData(this.id, clazz, creator);
     }
 
     public <T> void registerPlayerData(Class<T> clazz, Supplier<T> creator) {
-        Solstice.playerData.registerData(this.id, clazz, creator);
+        playerData.registerData(this.id, clazz, creator);
     }
 
     public <T> void registerServerData(Class<T> clazz, Supplier<T> creator) {
-        Solstice.serverData.registerData(this.id, clazz, creator);
+        serverData.registerData(this.id, clazz, creator);
     }
 
     public void registerLocale(Map<String, String> map) {
-        Solstice.localeManager.registerModule(this.id, map);
+        localeManager.registerModule(this.id, map);
     }
 
     public void registerSharedLocale(Map<String, String> map) {
-        Solstice.localeManager.registerShared(map);
+        localeManager.registerShared(map);
     }
 
     @Override
@@ -89,8 +117,8 @@ public abstract class ModuleBase implements Comparable<ModuleBase> {
     }
 
     public static abstract class Toggleable extends ModuleBase {
-        public Toggleable(SolsticeIdentifier id) {
-            super(id);
+        public Toggleable(SolsticeIdentifier id, IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+            super(id, configManager, localeManager, serverData, playerData);
         }
 
         public boolean isEnabled() {

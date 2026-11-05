@@ -6,7 +6,12 @@ import me.alexdevs.solstice.api.ServerLocation;
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.api.text.Components;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.core.Scheduler;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
+import me.alexdevs.solstice.modules.ignore.IgnoreModule;
 import me.alexdevs.solstice.modules.notifications.NotificationsModule;
 import me.alexdevs.solstice.modules.teleportRequest.commands.*;
 import me.alexdevs.solstice.modules.teleportRequest.data.Request;
@@ -25,9 +30,17 @@ public class TeleportRequestModule extends ModuleBase.Toggleable {
 
 
     private final Map<UUID, ConcurrentLinkedDeque<Request>> requests = new ConcurrentHashMap<>();
+    private final IgnoreModule ignoreModule;
+    private final Scheduler scheduler;
 
-    public TeleportRequestModule(SolsticeIdentifier id) {
-        super(id);
+    public TeleportRequestModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, IgnoreModule ignoreModule, Scheduler scheduler) {
+        super(Solstice.ID.withPath("teleportrequest"), configManager, localeManager, serverData, playerData);
+        this.ignoreModule = ignoreModule;
+        this.scheduler = scheduler;
+    }
+
+    public IgnoreModule getIgnoreModule() {
+        return ignoreModule;
     }
 
     @Override
@@ -41,7 +54,7 @@ public class TeleportRequestModule extends ModuleBase.Toggleable {
         commands.add(new TeleportDenyCommand(this));
         commands.add(new TeleportAskAllHereCommand(this));
 
-        Solstice.scheduler.scheduleAtFixedRate(this::tickDown, 0, 1, TimeUnit.SECONDS);
+        scheduler.scheduleAtFixedRate(this::tickDown, 0, 1, TimeUnit.SECONDS);
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> requests.put(handler.getPlayer().getUUID(), new ConcurrentLinkedDeque<>()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Solstice.nextTick(() -> requests.remove(handler.getPlayer().getUUID())));
@@ -54,7 +67,7 @@ public class TeleportRequestModule extends ModuleBase.Toggleable {
     }
 
     public TeleportConfig getConfig() {
-        return Solstice.configManager.getData(TeleportConfig.class);
+        return configManager().getData(TeleportConfig.class);
     }
 
     public Request getRequestFromSource(ServerPlayer player, ServerPlayer source) {

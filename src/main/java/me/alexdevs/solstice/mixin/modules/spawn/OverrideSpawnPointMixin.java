@@ -1,5 +1,6 @@
 package me.alexdevs.solstice.mixin.modules.spawn;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.Solstice;
+import me.alexdevs.solstice.modules.spawn.SpawnModule;
 import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,7 +26,7 @@ public abstract class OverrideSpawnPointMixin {
     @Shadow private ServerPlayer.RespawnConfig respawnConfig;
     @Inject(method = "findRespawnPositionAndUseSpawnBlock", at = @At("RETURN"), cancellable = true)
     public void solstice$overrideRespawnTarget(boolean useCharge, TeleportTransition.PostTeleportTransition postTeleportTransition, CallbackInfoReturnable<Object> cir) {
-        var spawnModule = ModuleProvider.SPAWN;
+        var spawnModule = Solstice.getModule(SpawnModule.class);
         var config = spawnModule.getConfig();
         var spawn = spawnModule.getGlobalSpawnPosition();
         var world = spawn.getWorld(this.server);
@@ -48,7 +49,7 @@ public abstract class OverrideSpawnPointMixin {
     @Shadow private BlockPos respawnPosition;
     @Inject(method = "findRespawnPositionAndUseSpawnBlock", at = @At("RETURN"), cancellable = true)
     public void solstice$overrideRespawnTarget(boolean useCharge, TeleportTransition.PostTeleportTransition postTeleportTransition, CallbackInfoReturnable<Object> cir) {
-        var spawnModule = ModuleProvider.SPAWN;
+        var spawnModule = Solstice.getModule(SpawnModule.class);
         var config = spawnModule.getConfig();
         var spawn = spawnModule.getGlobalSpawnPosition();
         var world = spawn.getWorld(this.server);
@@ -71,7 +72,7 @@ public abstract class OverrideSpawnPointMixin {
     @Shadow private BlockPos respawnPosition;
     @Inject(method = "findRespawnPositionAndUseSpawnBlock", at = @At("RETURN"), cancellable = true)
     public void solstice$overrideRespawnTarget(boolean keepInventory, DimensionTransition.PostDimensionTransition postDimensionTransition, CallbackInfoReturnable<DimensionTransition> cir) {
-        var spawnModule = ModuleProvider.SPAWN;
+        var spawnModule = Solstice.getModule(SpawnModule.class);
         var config = spawnModule.getConfig();
         var spawn = spawnModule.getGlobalSpawnPosition();
         var world = spawn.getWorld(this.server);

@@ -7,7 +7,10 @@ import me.alexdevs.solstice.modules.mute.commands.UnmuteCommand;
 import me.alexdevs.solstice.modules.mute.data.MuteLocale;
 import me.alexdevs.solstice.modules.mute.data.MutePlayerData;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 
 import java.util.Date;
 import java.util.UUID;
@@ -15,8 +18,8 @@ import java.util.UUID;
 public class MuteModule extends ModuleBase.Toggleable {
 
 
-    public MuteModule(SolsticeIdentifier id) {
-        super(id);
+    public MuteModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("mute"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -37,7 +40,7 @@ public class MuteModule extends ModuleBase.Toggleable {
     }
 
     public MutePlayerData getPlayerData(UUID playerUuid) {
-        return Solstice.playerData.get(playerUuid).getData(MutePlayerData.class);
+        return playerData().get(playerUuid).getData(MutePlayerData.class);
     }
 
     public boolean isMuted(UUID playerUuid) {

@@ -57,7 +57,7 @@ public class MuteCommand extends ModCommand<MuteModule> {
             }
         });
 
-        Solstice.playerData.saveAll();
+        playerData().saveAll();
 
         String localeKey;
         if (timespan == 0) {

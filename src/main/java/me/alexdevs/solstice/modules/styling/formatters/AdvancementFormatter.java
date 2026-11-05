@@ -1,8 +1,9 @@
 package me.alexdevs.solstice.modules.styling.formatters;
 
 import eu.pb4.placeholders.api.PlaceholderContext;
+import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.text.Format;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.modules.styling.StylingModule;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,7 @@ public class AdvancementFormatter {
             .getDescription();
 
 
-        var config = ModuleProvider.STYLING.getConfig();
+        var config = Solstice.getModule(StylingModule.class).getConfig();
 
         String advancementFormat = switch (frame) {
             case GOAL -> config.advancementGoal;

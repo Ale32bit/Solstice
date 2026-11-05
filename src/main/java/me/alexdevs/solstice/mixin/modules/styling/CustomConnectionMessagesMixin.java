@@ -1,6 +1,7 @@
 package me.alexdevs.solstice.mixin.modules.styling;
 
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.Solstice;
+import me.alexdevs.solstice.modules.styling.StylingModule;
 import me.alexdevs.solstice.modules.styling.formatters.ConnectionActivityFormatter;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -42,6 +43,6 @@ public abstract class CustomConnectionMessagesMixin {
             formattedMessage = ConnectionActivityFormatter.onJoinRenamed(solstice$player, (String) args[1]);
         }
 
-        ModuleProvider.STYLING.broadcastActivity(list, formattedMessage, bypassHiddenChat);
+        Solstice.getModule(StylingModule.class).broadcastActivity(list, formattedMessage, bypassHiddenChat);
     }
 }

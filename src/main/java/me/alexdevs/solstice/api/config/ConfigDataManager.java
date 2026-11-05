@@ -82,7 +82,7 @@ public class ConfigDataManager implements IConfigDataManager {
     }
 
     @Override
-    public void save() {
+    public ConfigDataManager save() {
         var namespaces = getSections();
 
         for (var group : namespaces.entrySet()) {
@@ -104,10 +104,11 @@ public class ConfigDataManager implements IConfigDataManager {
         } catch (ConfigurateException e) {
             Solstice.LOGGER.error("Could not save configuration data to file!", e);
         }
+        return this;
     }
 
     @Override
-    public void load() throws ConfigurateException {
+    public ConfigDataManager load() throws ConfigurateException {
         root = loader.load();
 
         var version = root.node("version").getInt(1);
@@ -149,6 +150,7 @@ public class ConfigDataManager implements IConfigDataManager {
                 dataMap.put(configClass, obj);
             }
         }
+        return this;
     }
 
     @Override

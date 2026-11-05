@@ -16,7 +16,7 @@ public interface CustomSentMessageMixin {
         if (message.isSystem()) {
             cir.setReturnValue(new CustomSentMessage.Profileless(message.decoratedContent()));
         } else {
-            var sender = Solstice.server.getPlayerList().getPlayer(message.sender());
+            var sender = Solstice.getInstance().getCoreComponent().serverRef().get().getPlayerList().getPlayer(message.sender());
             cir.setReturnValue(new CustomSentMessage.Chat(message, sender));
         }
     }

@@ -16,9 +16,11 @@ import net.luckperms.api.event.user.UserDataRecalculateEvent;
 import net.luckperms.api.node.NodeType;
 import net.luckperms.api.util.Tristate;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
+import me.alexdevs.solstice.core.Scheduler;
 
 import java.util.Map;
 import java.util.Optional;
@@ -35,7 +37,7 @@ public class LuckPermsIntegration {
     private static final Map<UUID, Optional<String>> prefixMap = new ConcurrentHashMap<>();
     private static final Map<UUID, Optional<String>> suffixMap = new ConcurrentHashMap<>();
 
-    public static void register() {
+    public static void register(Scheduler scheduler) {
         if (!isAvailable()) {
             Solstice.LOGGER.warn("LuckPerms not available! It is recommended to install LuckPerms to configure permissions and groups.");
             return;
@@ -50,14 +52,14 @@ public class LuckPermsIntegration {
 
             if (!ConnectorIntegration.isForge()) {
                 eventBus.subscribe(container, UserDataRecalculateEvent.class, Listeners::onDataRecalculate);
-                eventBus.subscribe(container, NodeAddEvent.class, Listeners::onNodeAdded);
-                eventBus.subscribe(container, NodeRemoveEvent.class, Listeners::onNodeRemoved);
-                eventBus.subscribe(container, NodeClearEvent.class, Listeners::onNodeCleared);
+                eventBus.subscribe(container, NodeAddEvent.class, e -> Listeners.onNodeAdded(server, scheduler, e));
+                eventBus.subscribe(container, NodeRemoveEvent.class, e -> Listeners.onNodeRemoved(server, scheduler, e));
+                eventBus.subscribe(container, NodeClearEvent.class, e -> Listeners.onNodeCleared(server, scheduler, e));
             } else {
                 eventBus.subscribe(UserDataRecalculateEvent.class, Listeners::onDataRecalculate);
-                eventBus.subscribe(NodeAddEvent.class, Listeners::onNodeAdded);
-                eventBus.subscribe(NodeRemoveEvent.class, Listeners::onNodeRemoved);
-                eventBus.subscribe(NodeClearEvent.class, Listeners::onNodeCleared);
+                eventBus.subscribe(NodeAddEvent.class, e -> Listeners.onNodeAdded(server, scheduler, e));
+                eventBus.subscribe(NodeRemoveEvent.class, e -> Listeners.onNodeRemoved(server, scheduler, e));
+                eventBus.subscribe(NodeClearEvent.class, e -> Listeners.onNodeCleared(server, scheduler, e));
 
                 Solstice.LOGGER.warn("Permissions API is not available. Solstice is now taking over!");
 
@@ -195,8 +197,8 @@ public class LuckPermsIntegration {
         suffixMap.remove(uuid);
     }
 
-    public static void recalculateUsersCache() {
-        Solstice.server.getPlayerList().getPlayers().forEach(player -> {
+    public static void recalculateUsersCache(MinecraftServer server) {
+        server.getPlayerList().getPlayers().forEach(player -> {
             getPrefix(player);
             getSuffix(player);
         });
@@ -210,41 +212,41 @@ public class LuckPermsIntegration {
 
         // scheduled with delay because it would not update otherwise
 
-        public static void onNodeAdded(NodeAddEvent event) {
+        public static void onNodeAdded(MinecraftServer server, Scheduler scheduler, NodeAddEvent event) {
             if (event.isGroup()) {
-                Solstice.scheduler.scheduleSync(() -> {
+                scheduler.scheduleSync(() -> {
                     if (event.getNode().getType() == NodeType.PREFIX) {
                         prefixMap.clear();
                     } else if (event.getNode().getType() == NodeType.SUFFIX) {
                         suffixMap.clear();
                     }
 
-                    recalculateUsersCache();
+                    recalculateUsersCache(server);
                 }, 50, TimeUnit.MILLISECONDS);
             }
         }
 
-        public static void onNodeRemoved(NodeRemoveEvent event) {
+        public static void onNodeRemoved(MinecraftServer server, Scheduler scheduler, NodeRemoveEvent event) {
             if (event.isGroup()) {
-                Solstice.scheduler.scheduleSync(() -> {
+                scheduler.scheduleSync(() -> {
                     if (event.getNode().getType() == NodeType.PREFIX) {
                         prefixMap.clear();
                     } else if (event.getNode().getType() == NodeType.SUFFIX) {
                         suffixMap.clear();
                     }
 
-                    recalculateUsersCache();
+                    recalculateUsersCache(server);
                 }, 50, TimeUnit.MILLISECONDS);
             }
         }
 
-        public static void onNodeCleared(NodeClearEvent event) {
+        public static void onNodeCleared(MinecraftServer server, Scheduler scheduler, NodeClearEvent event) {
             if (event.isGroup()) {
-                Solstice.scheduler.scheduleSync(() -> {
+                scheduler.scheduleSync(() -> {
                     prefixMap.clear();
                     suffixMap.clear();
 
-                    recalculateUsersCache();
+                    recalculateUsersCache(server);
                 }, 50, TimeUnit.MILLISECONDS);
             }
         }

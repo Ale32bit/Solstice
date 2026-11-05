@@ -5,12 +5,15 @@ import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.modules.near.commands.NearCommand;
 import me.alexdevs.solstice.modules.near.data.NearConfig;
 import me.alexdevs.solstice.modules.near.data.NearLocale;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 public class NearModule extends ModuleBase.Toggleable {
     
 
-    public NearModule(SolsticeIdentifier id) {
-        super(id);
+    public NearModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("near"), configManager, localeManager, serverData, playerData);
     }
 
     @Override

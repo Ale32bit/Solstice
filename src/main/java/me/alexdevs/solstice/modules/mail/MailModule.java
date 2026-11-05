@@ -4,21 +4,28 @@ import eu.pb4.placeholders.api.PlaceholderContext;
 import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.modules.mail.data.PlayerMail;
 import me.alexdevs.solstice.api.module.ModuleBase;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.modules.ignore.IgnoreModule;
 import me.alexdevs.solstice.modules.mail.commands.MailCommand;
 import me.alexdevs.solstice.modules.mail.data.MailLocale;
 import me.alexdevs.solstice.modules.mail.data.MailPlayerData;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.core.Scheduler;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 public class MailModule extends ModuleBase.Toggleable {
-    
+    private final IgnoreModule ignoreModule;
+    private final Scheduler scheduler;
 
-    public MailModule(SolsticeIdentifier id) {
-        super(id);
+    public MailModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, IgnoreModule ignoreModule, Scheduler scheduler) {
+        super(Solstice.ID.withPath("mail"), configManager, localeManager, serverData, playerData);
+        this.ignoreModule = ignoreModule;
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -32,7 +39,7 @@ public class MailModule extends ModuleBase.Toggleable {
             var player = handler.getPlayer();
             var playerContext = PlaceholderContext.of(player);
 
-            Solstice.scheduler.schedule(() -> {
+            scheduler.schedule(() -> {
                 if (!getMailData(player.getUUID()).mails.isEmpty()) {
                     player.sendSystemMessage(locale().get("mailPending", playerContext));
                 }
@@ -40,8 +47,12 @@ public class MailModule extends ModuleBase.Toggleable {
         });
     }
 
+    public IgnoreModule getIgnoreModule() {
+        return ignoreModule;
+    }
+
     public boolean sendMail(UUID playerUuid, PlayerMail mail) {
-        var playerData = ModuleProvider.IGNORE.getPlayerData(playerUuid);
+        var playerData = ignoreModule.getPlayerData(playerUuid);
         if (playerData.ignoredPlayers.contains(mail.sender)) {
             return false;
         }
@@ -67,6 +78,6 @@ public class MailModule extends ModuleBase.Toggleable {
     }
 
     public MailPlayerData getMailData(UUID playerUuid) {
-        return Solstice.playerData.get(playerUuid).getData(MailPlayerData.class);
+        return playerData().get(playerUuid).getData(MailPlayerData.class);
     }
 }

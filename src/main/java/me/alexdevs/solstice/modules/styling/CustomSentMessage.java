@@ -1,7 +1,6 @@
 package me.alexdevs.solstice.modules.styling;
 
 import me.alexdevs.solstice.api.events.AllowP2PMessageCallback;
-import me.alexdevs.solstice.modules.ModuleProvider;
 import me.alexdevs.solstice.modules.styling.formatters.ChatFormatter;
 import me.alexdevs.solstice.modules.styling.formatters.EmoteFormatter;
 import me.alexdevs.solstice.modules.styling.formatters.TeamFormatter;

@@ -1,14 +1,13 @@
 package me.alexdevs.solstice.core;
 
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 public class Scheduler extends ScheduledThreadPoolExecutor {
-    private final ConcurrentLinkedQueue<Runnable> queue;
+    private final TickQueue queue;
 
-    public Scheduler(int corePoolSize, ConcurrentLinkedQueue<Runnable> queue) {
+    public Scheduler(int corePoolSize, TickQueue queue) {
         super(corePoolSize);
         this.queue = queue;
     }

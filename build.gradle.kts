@@ -70,6 +70,10 @@ dependencies {
     include("com.typesafe:config:1.4.3")
     include("io.leangen.geantyref:geantyref:1.3.16")
 
+    modImplementation(include("com.google.dagger:dagger:2.57.2")!!)
+    modImplementation(include("javax.inject:javax.inject:1")!!)
+    annotationProcessor("com.google.dagger:dagger-compiler:2.57.2")
+
     modImplementation(include("me.lucko:fabric-permissions-api:${property("deps.permissions_api")}")!!)
     modImplementation(include("eu.pb4:placeholder-api:${property("deps.placeholderapi")}")!!)
     modImplementation(include("eu.pb4:sgui:${property("deps.sgui")}")!!)

@@ -12,18 +12,32 @@ import me.alexdevs.solstice.core.coreModule.commands.SolsticeCommand;
 import me.alexdevs.solstice.core.coreModule.data.CoreConfig;
 import me.alexdevs.solstice.core.coreModule.data.CoreLocale;
 import me.alexdevs.solstice.core.coreModule.data.CorePlayerData;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.core.Scheduler;
+import me.alexdevs.solstice.core.UserCache;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 
 import java.util.Date;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class CoreModule extends ModuleBase {
-    public CoreModule(SolsticeIdentifier id) {
-        super(id);
+    private final AtomicReference<MinecraftServer> serverRef;
+    private final Scheduler scheduler;
+    private final UserCache userCache;
+
+    public CoreModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AtomicReference<MinecraftServer> serverRef, Scheduler scheduler, UserCache userCache) {
+        super(Solstice.ID.withPath("core"), configManager, localeManager, serverData, playerData);
+        this.serverRef = serverRef;
+        this.scheduler = scheduler;
+        this.userCache = userCache;
     }
 
     @Override
@@ -38,13 +52,9 @@ public class CoreModule extends ModuleBase {
         commands.add(new PingCommand(this));
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            //? < 1.21.11
-            Solstice.getUserCache().add(handler.getPlayer().getGameProfile());
-            //? >= 1.21.11
-            //Solstice.getUserCache().add(handler.getPlayer().getGameProfile());
-
+            userCache.add(handler.getPlayer().getGameProfile());
             var player = handler.getPlayer();
-            var playerData = Solstice.playerData.get(player).getData(CorePlayerData.class);
+            var playerData = playerData().get(player).getData(CorePlayerData.class);
             var playerName = PlayerUtils.getName(player.getGameProfile());
             playerData.username = playerName;
             playerData.lastSeenDate = new Date();
@@ -63,33 +73,33 @@ public class CoreModule extends ModuleBase {
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            var playerData = Solstice.playerData.get(handler.getPlayer()).getData(CorePlayerData.class);
+            var playerData = playerData().get(handler.getPlayer()).getData(CorePlayerData.class);
             playerData.lastSeenDate = new Date();
             playerData.logoffPosition = new ServerLocation(handler.getPlayer());
-            Solstice.scheduler.schedule(() -> {
-                Solstice.playerData.dispose(handler.getPlayer().getUUID());
+            scheduler.schedule(() -> {
+                playerData().dispose(handler.getPlayer().getUUID());
             }, 1, TimeUnit.SECONDS);
         });
 
         WorldSaveCallback.EVENT.register((server, suppressLogs, flush, force) -> {
             var uuids = server.getPlayerList().getPlayers().stream().map(Entity::getUUID).toList();
-            Solstice.playerData.disposeMissing(uuids);
+            playerData().disposeMissing(uuids);
         });
     }
 
     public static CoreConfig getConfig() {
-        return Solstice.configManager.getData(CoreConfig.class);
+        return Solstice.getInstance().getCoreComponent().configManager().getData(CoreConfig.class);
     }
 
     public static CorePlayerData getPlayerData(UUID uuid) {
-        return Solstice.playerData.get(uuid).getData(CorePlayerData.class);
+        return Solstice.getInstance().getCoreComponent().playerData().get(uuid).getData(CorePlayerData.class);
     }
 
-    public static String getUsername(UUID uuid) {
+    public static String getUsername(MinecraftServer server, UUID uuid) {
         //? >= 1.21.11
-        //var profile = Solstice.server.services().profileResolver().fetchById(uuid);
+        //var profile = server.services().profileResolver().fetchById(uuid);
         //? < 1.21.11
-        var profile = Solstice.server.getProfileCache().get(uuid);
+        var profile = server.getProfileCache().get(uuid);
 
 
         if (profile.isPresent()) {

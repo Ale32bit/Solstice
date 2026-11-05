@@ -5,7 +5,10 @@ import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.modules.hat.commands.HatCommand;
 import me.alexdevs.solstice.modules.hat.data.HatConfig;
 import me.alexdevs.solstice.modules.hat.data.HatLocale;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
@@ -14,8 +17,8 @@ import java.util.stream.Stream;
 public class HatModule extends ModuleBase.Toggleable {
     
 
-    public HatModule(SolsticeIdentifier id) {
-        super(id);
+    public HatModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("hat"), configManager, localeManager, serverData, playerData);
     }
 
     @Override
@@ -27,7 +30,7 @@ public class HatModule extends ModuleBase.Toggleable {
     }
 
     public HatConfig getConfig() {
-        return Solstice.configManager.getData(HatConfig.class);
+        return configManager().getData(HatConfig.class);
     }
 
     public List<String> getConfigTags() {

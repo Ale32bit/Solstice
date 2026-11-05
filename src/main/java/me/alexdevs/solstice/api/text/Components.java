@@ -6,8 +6,8 @@ import eu.pb4.placeholders.api.Placeholders;
 import eu.pb4.placeholders.api.node.TextNode;
 import eu.pb4.placeholders.api.parsers.NodeParser;
 import me.alexdevs.solstice.Solstice;
+import me.alexdevs.solstice.api.SolsticeContext;
 import me.alexdevs.solstice.api.text.parser.MarkdownParser;
-import me.alexdevs.solstice.modules.ModuleProvider;
 import me.alexdevs.solstice.modules.styling.StylingModule;
 import me.alexdevs.solstice.modules.styling.data.StylingConfig;
 import me.lucko.fabric.api.permissions.v0.Permissions;
@@ -22,7 +22,7 @@ public class Components {
     private static final Random random = new Random();
 
     public static Component button(Component label, Component hoverText, String command, boolean suggest) {
-        var locale = Solstice.localeManager.getShared();
+        var locale = SolsticeContext.services().localeManager().getShared();
         var format = suggest ? locale.raw("~buttonSuggest") : locale.raw("~button");
         var placeholders = Map.of(
                 "label", label,
@@ -67,8 +67,8 @@ public class Components {
             set.add(TextCapabilities.LEGACY);
         }
 
-        if (ModuleProvider.STYLING.isEnabled()) {
-            var config = Solstice.configManager.getData(StylingConfig.class);
+        if (Solstice.getModule(StylingModule.class).isEnabled()) {
+            var config = SolsticeContext.services().configManager().getData(StylingConfig.class);
             if (config.enableMarkdown) {
                 set.add(TextCapabilities.MARKDOWN);
             }
@@ -90,8 +90,8 @@ public class Components {
             set.add(TextCapabilities.LEGACY);
         }
 
-        if (ModuleProvider.STYLING.isEnabled()) {
-            var config = Solstice.configManager.getData(StylingConfig.class);
+        if (Solstice.getModule(StylingModule.class).isEnabled()) {
+            var config = SolsticeContext.services().configManager().getData(StylingConfig.class);
             if (config.enableMarkdown) {
                 set.add(TextCapabilities.MARKDOWN);
             }
@@ -107,8 +107,8 @@ public class Components {
 
         var placeholders = new HashMap<String, Component>();
         var context = PlaceholderUtils.of(source);
-        if (ModuleProvider.STYLING.isEnabled()) {
-            var config = Solstice.configManager.getData(StylingConfig.class);
+        if (Solstice.getModule(StylingModule.class).isEnabled()) {
+            var config = SolsticeContext.services().configManager().getData(StylingConfig.class);
             for (var repl : config.replacements.entrySet()) {
                 if (message.contains(repl.getKey())) {
                     var key = Integer.toHexString(random.nextInt(16 ^ 8));

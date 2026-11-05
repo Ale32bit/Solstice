@@ -62,7 +62,7 @@ public class JailCommand extends ModCommand<JailModule> {
         var profile = LocalGameProfile.getProfile(context, "user");
 
         var data = module.getPlayer(PlayerUtils.getId(profile));
-        var coreData = Solstice.playerData.get(PlayerUtils.getId(profile)).getData(CorePlayerData.class);
+        var coreData = playerData().get(PlayerUtils.getId(profile)).getData(CorePlayerData.class);
 
         if (data.jailed) {
             source.sendSuccess(() -> module.locale().get("alreadyJailed"), false);

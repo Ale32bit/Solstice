@@ -1,8 +1,9 @@
 package me.alexdevs.solstice.api;
 
 import com.google.common.collect.ImmutableList;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.modules.back.BackModule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
@@ -75,7 +76,7 @@ public class ServerLocation {
     public void teleport(ServerPlayer player, boolean setBackPosition) {
         if (setBackPosition) {
             var currentPosition = new ServerLocation(player);
-            ModuleProvider.BACK.setPlayerLastLocation(player.getUUID(), currentPosition);
+            Solstice.getModule(BackModule.class).setPlayerLastLocation(player.getUUID(), currentPosition);
         }
 
         var serverWorld = getWorld(player.getServer());

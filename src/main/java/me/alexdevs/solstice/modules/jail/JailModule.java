@@ -5,7 +5,7 @@ import me.alexdevs.solstice.api.ServerLocation;
 import me.alexdevs.solstice.api.command.TimeSpan;
 import me.alexdevs.solstice.api.events.CommandEvents;
 import me.alexdevs.solstice.api.module.ModuleBase;
-import me.alexdevs.solstice.modules.ModuleProvider;
+import me.alexdevs.solstice.modules.spawn.SpawnModule;
 import me.alexdevs.solstice.modules.jail.commands.CheckJailCommand;
 import me.alexdevs.solstice.modules.jail.commands.JailCommand;
 import me.alexdevs.solstice.modules.jail.commands.JailsCommand;
@@ -20,12 +20,18 @@ import net.fabricmc.fabric.api.event.player.*;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import me.alexdevs.solstice.core.Scheduler;
 
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -33,10 +39,15 @@ import java.util.concurrent.TimeUnit;
 import net.minecraft.world.InteractionResultHolder;
 
 public class JailModule extends ModuleBase.Toggleable {
-    
+    private final SpawnModule spawnModule;
+    private final AtomicReference<MinecraftServer> serverRef;
+    private final Scheduler scheduler;
 
-    public JailModule(SolsticeIdentifier id) {
-        super(id);
+    public JailModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, SpawnModule spawnModule, AtomicReference<MinecraftServer> serverRef, Scheduler scheduler) {
+        super(Solstice.ID.withPath("jail"), configManager, localeManager, serverData, playerData);
+        this.spawnModule = spawnModule;
+        this.serverRef = serverRef;
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -69,7 +80,7 @@ public class JailModule extends ModuleBase.Toggleable {
         });
 
         ServerLifecycleEvents.SERVER_STARTED.register((server) -> {
-            Solstice.scheduler.scheduleAtFixedRate(this::checkJailedPlayers, 0, 1, TimeUnit.SECONDS);
+            scheduler.scheduleAtFixedRate(this::checkJailedPlayers, 0, 1, TimeUnit.SECONDS);
         });
 
         CommandEvents.ALLOW_COMMAND.register((source, command) -> {
@@ -162,7 +173,7 @@ public class JailModule extends ModuleBase.Toggleable {
     private void checkJailedPlayers() {
         // run on server thread
         Solstice.nextTick(() -> {
-            var players = Solstice.server.getPlayerList().getPlayers();
+            var players = serverRef.get().getPlayerList().getPlayers();
             for (var player : players) {
                 var data = getPlayer(player.getUUID());
                 if (isPlayerJailed(player.getUUID()) && data.jailTime > 0) {
@@ -176,15 +187,15 @@ public class JailModule extends ModuleBase.Toggleable {
     }
 
     public JailConfig getConfig() {
-        return Solstice.configManager.getData(JailConfig.class);
+        return configManager().getData(JailConfig.class);
     }
 
     public Map<String, ServerLocation> getJails() {
-        return Solstice.serverData.getData(JailServerData.class).jails;
+        return serverData().getData(JailServerData.class).jails;
     }
 
     public JailPlayerData getPlayer(UUID uuid) {
-        return Solstice.playerData.get(uuid).getData(JailPlayerData.class);
+        return playerData().get(uuid).getData(JailPlayerData.class);
     }
 
     public boolean isPlayerJailed(UUID uuid) {
@@ -237,7 +248,7 @@ public class JailModule extends ModuleBase.Toggleable {
         data.jailed = false;
         data.teleportToPreviousLocation = true;
 
-        var player = Solstice.server.getPlayerList().getPlayer(uuid);
+        var player = serverRef.get().getPlayerList().getPlayer(uuid);
         if (player != null) {
             data.teleportToPreviousLocation = false;
 
@@ -246,7 +257,7 @@ public class JailModule extends ModuleBase.Toggleable {
             if (data.previousLocation != null) {
                 data.previousLocation.teleport(player);
             } else {
-                ModuleProvider.SPAWN.getGlobalSpawnPosition().teleport(player);
+                spawnModule.getGlobalSpawnPosition().teleport(player);
             }
         }
     }

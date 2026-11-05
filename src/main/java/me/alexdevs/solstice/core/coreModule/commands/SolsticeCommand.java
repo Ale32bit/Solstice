@@ -71,8 +71,8 @@ public class SolsticeCommand extends ModCommand<CoreModule> {
                         .requires(require("reload", 3))
                         .executes(context -> {
                             try {
-                                Solstice.configManager.load();
-                                Solstice.localeManager.reload();
+                                configManager().load();
+                                localeManager().reload();
                             } catch (Exception e) {
                                 Solstice.LOGGER.error("Failed to reload Solstice", e);
                                 context.getSource().sendSuccess(() -> Component.nullToEmpty("Failed to load Solstice config. Check console for more info."), true);
@@ -94,7 +94,7 @@ public class SolsticeCommand extends ModCommand<CoreModule> {
 
                                     context.getSource().sendSuccess(() -> Component.nullToEmpty("Force reloading player data for " + PlayerUtils.getName(profile)), true);
 
-                                    Solstice.playerData.forceLoad(PlayerUtils.getId(profile));
+                                    playerData().forceLoad(PlayerUtils.getId(profile));
                                     return 0;
                                 })))
                 .then(literal("debug")

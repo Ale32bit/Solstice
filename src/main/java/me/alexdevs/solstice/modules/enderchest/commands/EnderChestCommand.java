@@ -61,7 +61,7 @@ public class EnderChestCommand extends ModCommand<EnderChestModule> {
                                     return;
                                 }
 
-                                var isOnline = PlayerUtils.isOnline(PlayerUtils.getId(profile));
+                                var isOnline = PlayerUtils.isOnline(source.getServer(), PlayerUtils.getId(profile));
                                 if (!isOnline && !Permissions.check(player, getPermissionNode("offline"), 3)) {
                                     source.sendSuccess(() -> module.locale().get("offlineNotAllowed"), false);
                                     return;
@@ -72,7 +72,7 @@ public class EnderChestCommand extends ModCommand<EnderChestModule> {
                                 if (isOnline) {
                                     targetPlayer = source.getServer().getPlayerList().getPlayer(PlayerUtils.getId(profile));
                                 } else {
-                                    targetPlayer = PlayerUtils.loadOfflinePlayer(profile);
+                                    targetPlayer = PlayerUtils.loadOfflinePlayer(source.getServer(), profile);
                                 }
 
                                 var inventory = targetPlayer.getEnderChestInventory();
@@ -86,7 +86,7 @@ public class EnderChestCommand extends ModCommand<EnderChestModule> {
 
                                 open(player, inventory, title, canEdit, () -> {
                                     if(!isOnline) {
-                                        PlayerUtils.saveOfflinePlayer(targetPlayer);
+                                        PlayerUtils.saveOfflinePlayer(source.getServer(), targetPlayer);
                                     }
                                 });
 

@@ -23,7 +23,7 @@ public abstract class CustomBanMessageMixin {
     //? < 1.21.11
     public void solstice$formatBanMessage(SocketAddress address, com.mojang.authlib.GameProfile profile, CallbackInfoReturnable<Component> cir, @Local UserBanListEntry bannedPlayerEntry, @Local MutableComponent mutableText) {
         try {
-            var reasonText = BanMessageFormatter.format(new ProfileOrNameAndId(profile), bannedPlayerEntry);
+            var reasonText = BanMessageFormatter.format(((PlayerList) (Object) this).getServer(), new ProfileOrNameAndId(profile), bannedPlayerEntry);
             cir.setReturnValue(reasonText);
         } catch (Exception ex) {
             Solstice.LOGGER.error("Something went wrong while formatting the ban message", ex);

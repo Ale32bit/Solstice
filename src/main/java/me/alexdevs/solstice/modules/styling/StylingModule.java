@@ -13,13 +13,19 @@ import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.ServerScoreboard;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.scores.PlayerTeam;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class StylingModule extends ModuleBase.Toggleable {
     public static final String ADVANCED_CHAT_FORMATTING_PERMISSION = "solstice.chat.advanced";
@@ -28,20 +34,26 @@ public class StylingModule extends ModuleBase.Toggleable {
 
     private static final StylingConfig.NameplateFormat DEFAULT_NAMEPLATE = new StylingConfig.NameplateFormat("", "", "WHITE");
 
-    public StylingModule(SolsticeIdentifier id) {
-        super(id);
+    private final AtomicReference<MinecraftServer> serverRef;
+
+    public StylingModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AtomicReference<MinecraftServer> serverRef) {
+        super(Solstice.ID.withPath("styling"), configManager, localeManager, serverData, playerData);
+        this.serverRef = serverRef;
     }
 
     @Override
     public void init() {
-        Solstice.configManager.registerData(getId(), StylingConfig.class, StylingConfig::new);
+        configManager().registerData(getId(), StylingConfig.class, StylingConfig::new);
 
         SolsticeEvents.WELCOME.register((player, server) -> {
             var config = getConfig();
             if (config.welcomeNewPlayers) {
                 var playerContext = PlaceholderContext.of(player);
                 Solstice.nextTick(() -> {
-                    Solstice.getInstance().broadcast(Format.parse(getConfig().welcome, playerContext));
+                    var currentServer = serverRef.get();
+                    if (currentServer != null) {
+                        currentServer.getPlayerList().broadcastSystemMessage(Format.parse(getConfig().welcome, playerContext), false);
+                    }
                 });
             }
         });
@@ -85,7 +97,7 @@ public class StylingModule extends ModuleBase.Toggleable {
     }
 
     public StylingConfig getConfig() {
-        return Solstice.configManager.getData(StylingConfig.class);
+        return configManager().getData(StylingConfig.class);
     }
 
     public String getChatFormat(ServerPlayer player) {

@@ -144,7 +144,7 @@ public class KitCommand extends ModCommand<KitModule> {
 
         var kit = kits.get(name);
 
-        var playerData = Solstice.playerData.get(player).getData(KitPlayerData.class);
+        var playerData = playerData().get(player).getData(KitPlayerData.class);
         if (kit.oneTime && playerData.claimedKits.containsKey(name)) {
             source.sendSuccess(() -> module.locale().get("alreadyClaimed", Map.of("kit", Component.nullToEmpty(name))), false);
             return 0;
@@ -193,7 +193,7 @@ public class KitCommand extends ModCommand<KitModule> {
             //public void onPlayerClose(boolean wasManual) {
             //? if < 1.21.11
             public void onClose() {
-                if (module.createKit(name, Utils.getItemStacks(kitInventory))) {
+                if (module.createKit(source.getServer(), name, Utils.getItemStacks(kitInventory))) {
                     source.sendSuccess(() -> module.locale().get("created", Map.of("kit", Component.nullToEmpty(name))), true);
                 } else {
                     source.sendSuccess(() -> module.locale().get("alreadyExists"), false);
@@ -231,7 +231,7 @@ public class KitCommand extends ModCommand<KitModule> {
         }
 
         var kit = kits.get(name);
-        var kitInventory = Utils.createInventory(kit.getItemStacks());
+        var kitInventory = Utils.createInventory(kit.getItemStacks(source.getServer()));
 
         var container = new SimpleGui(MenuType.GENERIC_9x3, player, false) {
             @Override
@@ -240,7 +240,7 @@ public class KitCommand extends ModCommand<KitModule> {
             //? if < 1.21.11
             public void onClose() {
                 var items = Utils.getItemStacks(kitInventory);
-                kit.itemStacks = items.stream().map(Utils::serializeItemStack).toList();
+                kit.itemStacks = items.stream().map(item -> Utils.serializeItemStack(source.getServer(), item)).toList();
                 source.sendSuccess(() -> module.locale().get("edited", Map.of("kit", Component.nullToEmpty(name))), true);
             }
         };
@@ -333,7 +333,7 @@ public class KitCommand extends ModCommand<KitModule> {
         }
 
         var kit = kits.get(name);
-        kit.icon = Utils.serializeItemStack(stack);
+        kit.icon = Utils.serializeItemStack(context.getSource().getServer(), stack);
 
         context.getSource().sendSuccess(() -> module.locale().get("setIcon", Map.of(
                 "kit", Component.nullToEmpty(name)

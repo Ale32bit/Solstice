@@ -1,12 +1,17 @@
 package me.alexdevs.solstice.modules.miscellaneous;
 
+import me.alexdevs.solstice.Solstice;
+
 import me.alexdevs.solstice.api.module.ModuleBase;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
 import me.alexdevs.solstice.modules.miscellaneous.commands.*;
 import me.alexdevs.solstice.modules.miscellaneous.data.MiscellaneousLocale;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,13 +19,14 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
 public class MiscellaneousModule extends ModuleBase.Toggleable {
     public static final float DEFAULT_FLY_SPEED = 0.05F;
 
     private final Map<UUID, Boolean> commandSleeping = new ConcurrentHashMap<>();
 
-    public MiscellaneousModule(SolsticeIdentifier id) {
-        super(id);
+    public MiscellaneousModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
+        super(Solstice.ID.withPath("miscellaneous"), configManager, localeManager, serverData, playerData);
     }
 
     @Override

@@ -12,7 +12,11 @@ import me.alexdevs.solstice.modules.cooldown.data.CooldownSetting;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
-import me.alexdevs.solstice.api.utils.SolsticeIdentifier;
+import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.core.Scheduler;
+import me.alexdevs.solstice.data.PlayerDataManager;
+import me.alexdevs.solstice.data.ServerData;
+import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.*;
@@ -27,9 +31,11 @@ public class CooldownModule extends ModuleBase.Toggleable {
     // Map where configured node -> key of the group.
     // This map is replaced every reload and at start.
     private Map<String, String> nodesMap = Map.of();
+    private final Scheduler scheduler;
 
-    public CooldownModule(SolsticeIdentifier id) {
-        super(id);
+    public CooldownModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, Scheduler scheduler) {
+        super(Solstice.ID.withPath("cooldown"), configManager, localeManager, serverData, playerData);
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -47,7 +53,7 @@ public class CooldownModule extends ModuleBase.Toggleable {
             cooldowns.computeIfAbsent(playerUuid, k -> new ConcurrentHashMap<>());
         });
 
-        Solstice.scheduler.scheduleAtFixedRate(this::tickDown, 0, 1, TimeUnit.SECONDS);
+        scheduler.scheduleAtFixedRate(this::tickDown, 0, 1, TimeUnit.SECONDS);
 
         ModuleCommandEvents.ALLOW_COMMAND.register((node, context, command) -> {
             if (!context.getSource().isPlayer())
@@ -109,7 +115,7 @@ public class CooldownModule extends ModuleBase.Toggleable {
     }
 
     public CooldownConfig getConfig() {
-        return Solstice.configManager.getData(CooldownConfig.class);
+        return configManager().getData(CooldownConfig.class);
     }
 
     private static String getParent(String node) {
