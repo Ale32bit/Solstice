@@ -2,7 +2,7 @@
 mod.id = "solstice"
 mod.name = "Solstice Essentials"
 mod.group = "me.alexdevs"
-mod.version = "1.9.7"
+mod.version = "1.9.8-alpha"
 
 loomx.loom_version = "1.18.1"
 
