@@ -8,6 +8,7 @@ import me.alexdevs.solstice.modules.rtp.core.Locator;
 import me.alexdevs.solstice.modules.rtp.data.RTPConfig;
 import me.alexdevs.solstice.modules.rtp.data.RTPLocale;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.data.PlayerDataManager;
@@ -50,5 +51,21 @@ public class RTPModule extends ModuleBase.Toggleable {
         var locator = new Locator(player, PlayerUtils.getLevel(player), getConfig(), biome);
         locators.add(locator);
         return locator;
+    }
+
+    public void handleResult(ServerPlayer player, Locator.Result result) {
+        if (result.position().isPresent() && result.type() == Locator.Result.Type.SUCCESS) {
+            player.sendSystemMessage(locale().get("success"));
+            result.position().get().teleport(player);
+            return;
+        }
+
+        var text = switch (result.type()) {
+            case TOO_MANY_ATTEMPTS -> locale().get("tooManyAttempts");
+            case TIMEOUT -> locale().get("timeout");
+            case UNSAFE -> locale().get("unsafe");
+            default -> Component.nullToEmpty(result.type().toString());
+        };
+        player.sendSystemMessage(text);
     }
 }

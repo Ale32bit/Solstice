@@ -36,10 +36,7 @@ public class HomeCommand extends ModCommand<HomeModule> {
                 .then(argument("name", StringArgumentType.word())
                         .suggests((context, builder) -> {
                             var player = context.getSource().getPlayerOrException();
-
-                            var data = module.getData(player.getUUID());
-
-                            return SharedSuggestionProvider.suggest(data.homes.keySet().stream().sorted(), builder);
+                            return SharedSuggestionProvider.suggest(module.getHomeNames(player.getUUID()).stream().sorted(), builder);
                         })
                         .executes(context -> execute(context, StringArgumentType.getString(context, "name"), false))
                         .then(literal("force")
@@ -49,14 +46,13 @@ public class HomeCommand extends ModCommand<HomeModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, String name, boolean force) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var data = module.getData(player.getUUID());
         var playerContext = PlaceholderContext.of(player);
 
         var placeholders = Map.of(
                 "home", Component.nullToEmpty(name)
         );
 
-        if (!data.homes.containsKey(name)) {
+        if (module.getHome(player.getUUID(), name).isEmpty()) {
             context.getSource().sendSuccess(() ->
                     module.locale().get(
                             "homeNotFound",
@@ -74,30 +70,22 @@ public class HomeCommand extends ModCommand<HomeModule> {
                         placeholders
                 ), false);
 
-        var homePosition = data.homes.get(name);
+        if (module.teleportHome(player, name, force) == HomeModule.HomeTeleportResult.UNSAFE) {
+            var safePlaceholders = Map.of(
+                    "forceHomeButton", Components.button(
+                            module.locale().raw("forceLabel"),
+                            module.locale().raw("forceHover"),
+                            "/home " + name + " force"
+                    ),
+                    "home", Component.nullToEmpty(name)
+            );
 
-        if (force) {
-            homePosition.teleport(player);
-        } else {
-            var success = homePosition.safeTeleport(player);
-            if (!success) {
-                var safePlaceholders = Map.of(
-                        "forceHomeButton", Components.button(
-                                module.locale().raw("forceLabel"),
-                                module.locale().raw("forceHover"),
-                                "/home " + name + " force"
-                        ),
-                        "home", Component.nullToEmpty(name)
-                );
-
-                context.getSource().sendSuccess(() -> module.locale().get(
-                        "teleportFailed",
-                        playerContext,
-                        safePlaceholders
-                ), false);
-            }
+            context.getSource().sendSuccess(() -> module.locale().get(
+                    "teleportFailed",
+                    playerContext,
+                    safePlaceholders
+            ), false);
         }
-
 
         return 1;
     }

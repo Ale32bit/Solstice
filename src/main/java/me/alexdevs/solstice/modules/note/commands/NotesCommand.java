@@ -15,8 +15,6 @@ import me.alexdevs.solstice.core.coreModule.CoreModule;
 import me.alexdevs.solstice.core.coreModule.data.CoreConfig;
 import me.alexdevs.solstice.core.coreModule.data.CorePlayerData;
 import me.alexdevs.solstice.modules.note.NoteModule;
-import me.alexdevs.solstice.modules.note.data.Note;
-import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
@@ -112,15 +110,15 @@ public class NotesCommand extends ModCommand<NoteModule> {
 
     private int checkNote(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var user = LocalGameProfile.getProfile(context, "user");
-        var notes = module.getNotes(PlayerUtils.getId(user));
         var index = IntegerArgumentType.getInteger(context, "index");
+        var noteOpt = module.getNote(PlayerUtils.getId(user), index);
 
-        if (index < 0 || index >= notes.size()) {
+        if (noteOpt.isEmpty()) {
             context.getSource().sendSuccess(() -> module.locale().get("notFound"), false);
             return 0;
         }
 
-        var note = notes.get(index);
+        var note = noteOpt.get();
 
         var deleteButton = Components.button(
                 module.locale().raw("deleteButton"),
@@ -144,17 +142,14 @@ public class NotesCommand extends ModCommand<NoteModule> {
 
     private int deleteNote(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var user = LocalGameProfile.getProfile(context, "user");
-        var notes = module.getNotes(PlayerUtils.getId(user));
         var index = IntegerArgumentType.getInteger(context, "index");
 
-        if (index < notes.size()) {
-            notes.remove(index);
-            context.getSource().sendSuccess(() -> module.locale().get("noteDeleted"), false);
-        } else {
+        if (!module.deleteNote(PlayerUtils.getId(user), index)) {
             context.getSource().sendSuccess(() -> module.locale().get("notFound"), false);
             return 0;
         }
 
+        context.getSource().sendSuccess(() -> module.locale().get("noteDeleted"), false);
         return 1;
     }
 
@@ -167,11 +162,8 @@ public class NotesCommand extends ModCommand<NoteModule> {
 
         var message = StringArgumentType.getString(context, "message");
 
-        var note = new Note(message, operatorId);
-        var notes = module.getNotes(PlayerUtils.getId(user));
-
-        notes.add(note);
-        var index = notes.size() - 1;
+        module.addNote(PlayerUtils.getId(user), message, operatorId);
+        var index = module.getNotes(PlayerUtils.getId(user)).size() - 1;
 
         context.getSource().sendSuccess(() -> module.locale().get("noteAdded"), false);
 
@@ -186,11 +178,7 @@ public class NotesCommand extends ModCommand<NoteModule> {
                 "checkButton", checkButton
         ));
 
-        context.getSource().getServer().getPlayerList().getPlayers().forEach(pl -> {
-            if (Permissions.check(pl, getPermissionNode("notify"), 2)) {
-                pl.sendSystemMessage(text);
-            }
-        });
+        module.notifyStaff(context.getSource().getServer(), text);
 
         return 1;
     }
@@ -198,8 +186,7 @@ public class NotesCommand extends ModCommand<NoteModule> {
     private int clearNotes(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var user = LocalGameProfile.getProfile(context, "user");
 
-        var notes = module.getNotes(PlayerUtils.getId(user));
-        notes.clear();
+        module.clearNotes(PlayerUtils.getId(user));
 
         context.getSource().sendSuccess(() -> module.locale().get("notesCleared", Map.of(
                 "user", Component.nullToEmpty(PlayerUtils.getName(user))

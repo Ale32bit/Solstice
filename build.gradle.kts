@@ -64,6 +64,9 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
 
+    testImplementation("net.fabricmc:fabric-loader-junit:${property("deps.fabric_loader")}")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+
     modImplementation(include("org.spongepowered:configurate-core:${property("deps.configurate")}")!!)
     modImplementation(include("org.spongepowered:configurate-hocon:${property("deps.configurate")}")!!)
     modImplementation(include("org.spongepowered:configurate-gson:${property("deps.configurate")}")!!)
@@ -118,6 +121,11 @@ java {
 
 
 tasks {
+    test {
+        useJUnitPlatform()
+        systemProperty("fabric.side", "server")
+    }
+
     processResources {
         fun MutableMap<String, String>.register(key: String, property: String) {
             val value: String = sc.properties[property]
@@ -139,6 +147,20 @@ tasks {
     }
 }
 
+
+// Commands migrated to the thin-command contract are listed in
+// scripts/check-command-boundary.sh. The check rejects server-side effects and
+// domain mutations in those command classes.
+tasks.register<Exec>("checkCommandBoundary") {
+    group = "verification"
+    description = "Rejects server-side effects and domain mutations in migrated command classes."
+    workingDir(rootProject.projectDir)
+    commandLine("bash", "scripts/check-command-boundary.sh")
+}
+
+tasks.named("check") {
+    dependsOn("checkCommandBoundary")
+}
 
 tasks.jar {
     val archivesName = base.archivesName.get()

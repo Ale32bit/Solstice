@@ -75,8 +75,7 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
         var player = context.getSource().getPlayerOrException();
         var soundId = IdUtils.getIdArgument(context, "sound");
 
-        var data = module.getPlayerData(player);
-        data.soundId = soundId.toString();
+        module.setSound(player, soundId.toString());
 
         var map = Map.of(
                 "sound", Component.nullToEmpty(soundId.toString())
@@ -90,8 +89,7 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
         var player = context.getSource().getPlayerOrException();
         var pitch = FloatArgumentType.getFloat(context, "pitch");
 
-        var data = module.getPlayerData(player);
-        data.pitch = pitch;
+        module.setPitch(player, pitch);
 
         var map = Map.of(
                 "pitch", Component.nullToEmpty(String.valueOf(pitch))
@@ -105,8 +103,7 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
         var player = context.getSource().getPlayerOrException();
         var volume = IntegerArgumentType.getInteger(context, "volume");
 
-        var data = module.getPlayerData(player);
-        data.volume = volume / 100f;
+        module.setVolume(player, volume);
 
         var map = Map.of(
                 "volume", Component.nullToEmpty(volume + "%")
@@ -120,8 +117,7 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
         var player = context.getSource().getPlayerOrException();
         var afkOnly = BoolArgumentType.getBool(context, "afk-only");
 
-        var data = module.getPlayerData(player);
-        data.afkOnly = afkOnly;
+        module.setAfkOnly(player, afkOnly);
 
         if (afkOnly) {
             context.getSource().sendSuccess(() -> module.locale().get("setAfkOnlyEnabled"), false);
@@ -136,8 +132,7 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
         var player = context.getSource().getPlayerOrException();
         var onChat = BoolArgumentType.getBool(context, "on-chat");
 
-        var data = module.getPlayerData(player);
-        data.onChat = onChat;
+        module.setOnChat(player, onChat);
 
         if (onChat) {
             context.getSource().sendSuccess(() -> module.locale().get("setOnChatEnabled"), false);
@@ -151,7 +146,6 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
     private int getSettings(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
 
-        var data = module.getPlayerData(player);
         var settings = module.getPlayerSettings(player);
 
         var map = Map.of(
@@ -164,7 +158,7 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
         text.append(module.locale().get("getHeader"));
         text.append("\n");
 
-        text.append(module.locale().get(data.enable ? "getEnabled.true" : "getEnabled.false"));
+        text.append(module.locale().get(module.isEnabledFor(player) ? "getEnabled.true" : "getEnabled.false"));
         text.append("\n");
         text.append(module.locale().get("getSound", map));
         text.append("\n");
@@ -184,10 +178,9 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
     private int toggle(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
 
-        var data = module.getPlayerData(player);
-        data.enable = !data.enable;
+        var enabled = module.toggle(player);
 
-        if (data.enable) {
+        if (enabled) {
             context.getSource().sendSuccess(() -> module.locale().get("toggleEnabled"), false);
         } else {
             context.getSource().sendSuccess(() -> module.locale().get("toggleDisabled"), false);
@@ -199,11 +192,7 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
     private int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
 
-        var data = module.getPlayerData(player);
-        data.soundId = null;
-        data.pitch = null;
-        data.volume = null;
-        data.afkOnly = null;
+        module.reset(player);
 
         context.getSource().sendSuccess(() -> module.locale().get("reset"), false);
 

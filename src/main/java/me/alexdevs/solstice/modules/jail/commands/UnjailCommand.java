@@ -31,15 +31,14 @@ public class UnjailCommand extends ModCommand<JailModule> {
                         .suggests(LocalGameProfile::suggest)
                         .executes(context -> {
                             var profile = LocalGameProfile.getProfile(context, "user");
+                            var profileId = PlayerUtils.getId(profile);
 
-                            var data = module.getPlayer(PlayerUtils.getId(profile));
-
-                            if (!data.jailed) {
+                            if (!module.isPlayerJailed(profileId)) {
                                 context.getSource().sendSuccess(() -> module.locale().get("notJailed"), false);
                                 return 0;
                             }
 
-                            module.unjailPlayer(PlayerUtils.getId(profile));
+                            module.unjailPlayer(profileId);
 
                             var map = Map.of(
                                     "player", Component.nullToEmpty(PlayerUtils.getName(profile))

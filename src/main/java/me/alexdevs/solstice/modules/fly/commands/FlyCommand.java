@@ -47,17 +47,7 @@ public class FlyCommand extends ModCommand<FlyModule> {
             player = context.getSource().getPlayerOrException();
         }
 
-        var abilities = player.getAbilities();
-        abilities.mayfly = !abilities.mayfly;
-
-        var data = playerData().get(player).getData(FlyPlayerData.class);
-        data.flightEnabled = abilities.mayfly;
-
-        if(!abilities.mayfly) {
-            abilities.flying = false;
-        }
-
-        player.onUpdateAbilities();
+        var enabled = module.toggleFly(player);
 
         Component text;
         var sourceContext = PlaceholderUtils.of(context.getSource());
@@ -66,13 +56,13 @@ public class FlyCommand extends ModCommand<FlyModule> {
                     "player", player.getDisplayName()
             );
 
-            if (abilities.mayfly) {
+            if (enabled) {
                 text = module.locale().get("enabledForOther", sourceContext, placeholders);
             } else {
                 text = module.locale().get("disabledForOther", sourceContext, placeholders);
             }
         } else {
-            if (abilities.mayfly) {
+            if (enabled) {
                 text = module.locale().get("enabled", sourceContext);
             } else {
                 text = module.locale().get("disabled", sourceContext);

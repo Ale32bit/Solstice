@@ -14,6 +14,7 @@ import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.List;
 import java.util.UUID;
 public class IgnoreModule extends ModuleBase.Toggleable {
 
@@ -37,10 +38,34 @@ public class IgnoreModule extends ModuleBase.Toggleable {
         return playerData().get(playerUuid).getData(IgnorePlayerData.class);
     }
 
+    public List<UUID> getIgnoredPlayers(UUID playerUuid) {
+        return List.copyOf(getPlayerData(playerUuid).ignoredPlayers);
+    }
+
+    public IgnoreToggleResult toggleIgnore(UUID owner, UUID target) {
+        if (owner.equals(target)) {
+            return IgnoreToggleResult.SELF;
+        }
+
+        var ignoredPlayers = getPlayerData(owner).ignoredPlayers;
+        if (ignoredPlayers.remove(target)) {
+            return IgnoreToggleResult.UNIGNORED;
+        }
+
+        ignoredPlayers.add(target);
+        return IgnoreToggleResult.IGNORED;
+    }
+
     public boolean isIgnoring(ServerPlayer player, ServerPlayer target) {
         if(!isEnabled())
             return false;
 
         return getPlayerData(player.getUUID()).ignoredPlayers.contains(target.getUUID()) && !Permissions.check(target, this.getPermissionNode("exempt"), 2);
+    }
+
+    public enum IgnoreToggleResult {
+        IGNORED,
+        UNIGNORED,
+        SELF
     }
 }

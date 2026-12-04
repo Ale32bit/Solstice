@@ -102,18 +102,7 @@ public class RTPCommand extends ModCommand<RTPModule> {
                 Solstice.LOGGER.info("RTP spot found, but player left.");
                 return;
             }
-            if (result.position().isPresent() && result.type() == Locator.Result.Type.SUCCESS) {
-                player.sendSystemMessage(module.locale().get("success"));
-                result.position().get().teleport(player);
-            } else {
-                final var text = switch (result.type()) {
-                    case TOO_MANY_ATTEMPTS -> module.locale().get("tooManyAttempts");
-                    case TIMEOUT -> module.locale().get("timeout");
-                    case UNSAFE -> module.locale().get("unsafe");
-                    default -> Component.nullToEmpty(result.type().toString());
-                };
-                player.sendSystemMessage(text);
-            }
+            module.handleResult(newPlayer, result);
         });
 
         context.getSource().sendSuccess(() -> module.locale().get("searching"), false);

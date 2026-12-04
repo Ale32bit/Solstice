@@ -105,15 +105,15 @@ public class MailCommand extends ModCommand<MailModule> {
     private int readMail(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
         var playerContext = PlaceholderContext.of(player);
-        var mails = module.getMailList(player.getUUID());
         var index = IntegerArgumentType.getInteger(context, "index") - 1;
+        var mailOpt = module.getMail(player.getUUID(), index);
 
-        if (index < 0 || index >= mails.size()) {
+        if (mailOpt.isEmpty()) {
             context.getSource().sendSuccess(() -> module.locale().get("notFound"), false);
             return 0;
         }
 
-        var mail = mails.get(index);
+        var mail = mailOpt.get();
 
         var username = CoreModule.getUsername(context.getSource().getServer(), mail.sender);
 
@@ -177,16 +177,7 @@ public class MailCommand extends ModCommand<MailModule> {
         context.getSource().sendSuccess(() -> module.locale().get("mailSent", senderContext), false);
 
         if (actuallySent) {
-            var recPlayer = server.getPlayerList().getPlayer(PlayerUtils.getId(profile));
-            if (recPlayer == null) {
-                return 1;
-            }
-
-            if (module.getIgnoreModule().isIgnoring(recPlayer, sender))
-                return 0;
-
-            var recContext = PlaceholderContext.of(recPlayer);
-            recPlayer.sendSystemMessage(module.locale().get("mailReceived", recContext));
+            return module.notifyRecipient(server, sender, PlayerUtils.getId(profile)) ? 1 : 0;
         }
 
         return 1;

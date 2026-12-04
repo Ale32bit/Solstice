@@ -10,6 +10,7 @@ import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.level.ServerPlayer;
 public class FlyModule extends ModuleBase.Toggleable {
     
 
@@ -34,5 +35,20 @@ public class FlyModule extends ModuleBase.Toggleable {
                 player.onUpdateAbilities();
             }
         });
+    }
+
+    public boolean toggleFly(ServerPlayer player) {
+        var abilities = player.getAbilities();
+        abilities.mayfly = !abilities.mayfly;
+
+        var data = playerData().get(player).getData(FlyPlayerData.class);
+        data.flightEnabled = abilities.mayfly;
+
+        if (!abilities.mayfly) {
+            abilities.flying = false;
+        }
+
+        player.onUpdateAbilities();
+        return abilities.mayfly;
     }
 }

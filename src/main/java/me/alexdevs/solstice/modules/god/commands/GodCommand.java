@@ -47,12 +47,7 @@ public class GodCommand extends ModCommand<GodModule> {
             player = context.getSource().getPlayerOrException();
         }
 
-        var abilities = player.getAbilities();
-        abilities.invulnerable = !abilities.invulnerable;
-        player.onUpdateAbilities();
-
-        var data = playerData().get(player).getData(GodPlayerData.class);
-        data.invulnerabilityEnabled = abilities.invulnerable;
+        var enabled = module.toggleGod(player);
 
         Component text;
         var sourceContext = PlaceholderUtils.of(context.getSource());
@@ -61,13 +56,13 @@ public class GodCommand extends ModCommand<GodModule> {
                     "player", player.getDisplayName()
             );
 
-            if (abilities.invulnerable) {
+            if (enabled) {
                 text = module.locale().get("enabledForOther", sourceContext, placeholders);
             } else {
                 text = module.locale().get("disabledForOther", sourceContext, placeholders);
             }
         } else {
-            if (abilities.invulnerable) {
+            if (enabled) {
                 text = module.locale().get("enabled", sourceContext);
             } else {
                 text = module.locale().get("disabled", sourceContext);

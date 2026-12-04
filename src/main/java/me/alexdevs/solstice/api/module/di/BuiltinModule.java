@@ -114,8 +114,8 @@ public class BuiltinModule {
     }
     @Provides
     @BuiltinsScope
-    static BroadcastModule broadcast(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
-        return new BroadcastModule(configManager, localeManager, serverData, playerData);
+    static BroadcastModule broadcast(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData, AtomicReference<MinecraftServer> serverRef) {
+        return new BroadcastModule(configManager, localeManager, serverData, playerData, serverRef);
     }
     @Provides
     @BuiltinsScope

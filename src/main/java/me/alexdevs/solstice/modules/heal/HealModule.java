@@ -9,6 +9,7 @@ import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
 import me.alexdevs.solstice.modules.heal.data.HealLocale;
+import net.minecraft.world.entity.LivingEntity;
 
 public class HealModule extends ModuleBase.Toggleable {
     public HealModule(IConfigDataManager configManager, LocaleManager localeManager, ServerData serverData, PlayerDataManager playerData) {
@@ -20,5 +21,9 @@ public class HealModule extends ModuleBase.Toggleable {
         registerLocale(HealLocale.MODULE);
 
         commands.add(new HealCommand(this));
+    }
+
+    public void heal(LivingEntity entity) {
+        entity.setHealth(entity.getMaxHealth());
     }
 }

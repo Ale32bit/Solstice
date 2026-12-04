@@ -134,6 +134,43 @@ Use the injected dependencies instead of the old `Solstice.configManager` / `Sol
 static fields: they no longer exist. `ModuleBase` exposes `configManager()`, `localeManager()`,
 `serverData()` and `playerData()` to subclasses and their commands.
 
+### Commands vs modules
+
+Commands are thin adapters. Modules own behaviour and state.
+
+A command should only:
+
+- declare the Brigadier tree, arguments and suggestions
+- resolve targets and profiles
+- evaluate permission predicates
+- select and build the reply (locale keys, buttons, list rendering)
+- call a module method and map its result to a reply
+
+A module should own:
+
+- validation and decision rules
+- calculations (cooldowns, limits, expiry, eligibility)
+- player/server data mutation and persistence
+- server-side effects: teleports, inventory/equipment changes, entity/world state,
+  GUI opening, broadcasts/notifications to other players, ban/kick actions, scheduling
+
+Module APIs must not take `CommandContext` or `CommandSourceStack`. Pass domain objects
+and primitives instead (`UUID`, `ServerPlayer`, `ServerLocation`, `ItemStack`, `Component`).
+Command dispatch (`sudo`, `doas`, timebar end-command, GUI click handlers) is the one
+exception: keep it in the command layer or a dedicated command runner.
+
+For multi-branch operations, return a small result enum and let the command map it to the
+locale key. For simple CRUD, `boolean` or `Optional<T>` is enough. `NoteModule` and
+`HomeModule` are the reference implementations.
+
+The `checkCommandBoundary` Gradle task rejects effects and domain mutations in migrated
+command classes. Add each migrated command to `scripts/check-command-boundary.sh`
+so the guard covers it:
+
+```bash
+./gradlew checkCommandBoundary
+```
+
 See the source code of Solstice modules for practical examples.
 
 ### Solstice Identifier

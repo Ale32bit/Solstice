@@ -48,20 +48,16 @@ public class IgnoreCommand extends ModCommand<IgnoreModule> {
 
                             } else {
                                 var profile = profileOpt.get();
+                                var map = Map.of("targetName", Component.nullToEmpty(PlayerUtils.getName(profile)));
 
-                                if (PlayerUtils.getId(profile).equals(PlayerUtils.getId(player.getGameProfile()))) {
-                                    context.getSource().sendSuccess(() -> module.locale().get("targetIsSelf", playerContext), false);
-                                } else {
-                                    var playerData = module.getPlayerData(player.getUUID());
-                                    var map = Map.of("targetName", Component.nullToEmpty(PlayerUtils.getName(profile)));
-
-                                    if (playerData.ignoredPlayers.contains(PlayerUtils.getId(profile))) {
-                                        playerData.ignoredPlayers.remove(PlayerUtils.getId(profile));
-                                        context.getSource().sendSuccess(() -> module.locale().get("unblockedPlayer", playerContext, map), false);
-                                    } else {
-                                        playerData.ignoredPlayers.add(PlayerUtils.getId(profile));
-                                        context.getSource().sendSuccess(() -> module.locale().get("blockedPlayer", playerContext, map), false);
-                                    }
+                                var result = module.toggleIgnore(player.getUUID(), PlayerUtils.getId(profile));
+                                switch (result) {
+                                    case SELF -> context.getSource().sendSuccess(
+                                            () -> module.locale().get("targetIsSelf", playerContext), false);
+                                    case IGNORED -> context.getSource().sendSuccess(
+                                            () -> module.locale().get("blockedPlayer", playerContext, map), false);
+                                    case UNIGNORED -> context.getSource().sendSuccess(
+                                            () -> module.locale().get("unblockedPlayer", playerContext, map), false);
                                 }
                             }
                             return 1;

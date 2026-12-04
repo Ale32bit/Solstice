@@ -28,12 +28,12 @@ public class KickCommand extends ModCommand<KickModule> {
         super(module);
     }
 
-    private static int execute(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> targets, @Nullable String reason) {
+    private int execute(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> targets, @Nullable String reason) {
         var source = context.getSource();
         for (var target : targets) {
             var playerContext = PlaceholderContext.of(target);
             var reasonText = reason != null ? Format.parse(reason, playerContext) : Component.translatable("multiplayer.disconnect.kicked");
-            target.connection.disconnect(reasonText);
+            module.kick(target, reasonText);
             source.sendSuccess(() -> Component.translatable("commands.kick.success", target.getDisplayName(), reasonText), true);
         }
 

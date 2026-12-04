@@ -46,7 +46,7 @@ public class TeleportOfflineCommand extends ModCommand<TeleportOfflineModule> {
 
                             source.sendSuccess(() -> Component.translatable("commands.teleport.success.entity.single", player.getDisplayName(), Component.nullToEmpty(PlayerUtils.getName(gameProfile))), true);
 
-                            targetData.logoffPosition.teleport(player, true);
+                            module.teleport(player, targetData.logoffPosition);
                             return 1;
                         }));
     }

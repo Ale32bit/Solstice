@@ -29,8 +29,7 @@ public class IgnoreListCommand extends ModCommand<IgnoreModule> {
                 .requires(require(true))
                 .executes(context -> {
                     var player = context.getSource().getPlayerOrException();
-                    var playerData = module.getPlayerData(player.getUUID());
-                    var ignoreList = playerData.ignoredPlayers;
+                    var ignoreList = module.getIgnoredPlayers(player.getUUID());
                     var playerContext = PlaceholderContext.of(player);
 
                     if (ignoreList.isEmpty()) {

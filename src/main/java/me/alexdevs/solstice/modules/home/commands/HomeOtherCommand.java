@@ -43,16 +43,14 @@ public class HomeOtherCommand extends ModCommand<HomeModule> {
         var sourcePlayer = context.getSource().getPlayerOrException();
         var profile = LocalGameProfile.getProfile(context, "player");
         var playerContext = PlaceholderContext.of(context.getSource().getPlayer());
-
-
-        var data = module.getData(PlayerUtils.getId(profile));
+        var profileId = PlayerUtils.getId(profile);
 
         var placeholders = Map.of(
                 "home", Component.nullToEmpty(name),
                 "owner", Component.nullToEmpty(PlayerUtils.getName(profile))
         );
 
-        if (!data.homes.containsKey(name)) {
+        if (module.getHome(profileId, name).isEmpty()) {
             context.getSource().sendSuccess(() ->
                     module.locale().get(
                             "homeNotFound",
@@ -70,8 +68,7 @@ public class HomeOtherCommand extends ModCommand<HomeModule> {
                         placeholders
                 ), true);
 
-        var homePosition = data.homes.get(name);
-        homePosition.teleport(sourcePlayer);
+        module.teleportHomeFor(sourcePlayer, profileId, name);
 
         return 1;
     }

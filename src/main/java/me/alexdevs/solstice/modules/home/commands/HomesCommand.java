@@ -42,8 +42,7 @@ public class HomesCommand extends ModCommand<HomeModule> {
 
     private int execute(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var data = module.getData(player.getUUID());
-        var homeList = data.homes.keySet().stream().sorted().toList();
+        var homeList = module.getHomeNames(player.getUUID()).stream().sorted().toList();
         var playerContext = PlaceholderContext.of(player);
 
         if (homeList.isEmpty()) {
@@ -87,8 +86,7 @@ public class HomesCommand extends ModCommand<HomeModule> {
         var player = context.getSource().getPlayerOrException();
         var playerContext = PlaceholderContext.of(player);
 
-        var data = module.getData(PlayerUtils.getId(profile));
-        var homeList = data.homes.keySet().stream().sorted().toList();
+        var homeList = module.getHomeNames(PlayerUtils.getId(profile)).stream().sorted().toList();
 
         if (homeList.isEmpty()) {
             var placeholders = Map.of(

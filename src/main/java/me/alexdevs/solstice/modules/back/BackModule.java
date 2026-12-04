@@ -86,6 +86,23 @@ public class BackModule extends ModuleBase.Toggleable {
         data.lastTeleportDate = new Date();
     }
 
+    public BackTeleportResult teleportBack(ServerPlayer player, boolean force) {
+        var location = getPlayerLastLocation(player.getUUID());
+        if (location == null) {
+            return BackTeleportResult.NOT_FOUND;
+        }
+
+        if (force) {
+            location.teleport(player);
+            return BackTeleportResult.TELEPORTED;
+        }
+
+        var range = getConfig().safeCheckRange;
+        return location.safeTeleport(player, true, range)
+                ? BackTeleportResult.TELEPORTED
+                : BackTeleportResult.UNSAFE;
+    }
+
     public @Nullable ServerLocation getPlayerLastLocation(UUID uuid) {
         var config = getConfig();
         var data = getPlayerData(uuid);
@@ -113,5 +130,11 @@ public class BackModule extends ModuleBase.Toggleable {
 
     public static long getDateDifference(Date start, Date end) {
         return (end.getTime() - start.getTime()) / 1000;
+    }
+
+    public enum BackTeleportResult {
+        TELEPORTED,
+        NOT_FOUND,
+        UNSAFE
     }
 }

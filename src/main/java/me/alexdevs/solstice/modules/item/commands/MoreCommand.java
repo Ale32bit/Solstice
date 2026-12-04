@@ -24,14 +24,11 @@ public class MoreCommand extends ModCommand<ItemModule> {
                 .requires(require("more", 2))
                 .executes(context -> {
                     var player = context.getSource().getPlayerOrException();
-                    var item = player.getMainHandItem();
 
-                    if(item.isEmpty()) {
+                    if (!module.more(player)) {
                         context.getSource().sendSuccess(() -> module.locale().get("noItem"), false);
                         return 0;
                     }
-
-                    item.setCount(item.getMaxStackSize());
 
                     context.getSource().sendSuccess(() -> module.locale().get("stackRefilled"), false);
 

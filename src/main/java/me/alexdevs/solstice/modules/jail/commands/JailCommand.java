@@ -6,7 +6,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.ServerLocation;
 import me.alexdevs.solstice.api.command.LocalGameProfile;
 import me.alexdevs.solstice.api.command.TimeSpan;
@@ -21,7 +20,6 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -60,19 +58,16 @@ public class JailCommand extends ModCommand<JailModule> {
     private int execute(CommandContext<CommandSourceStack> context, int seconds, @Nullable String reason) throws CommandSyntaxException {
         var source = context.getSource();
         var profile = LocalGameProfile.getProfile(context, "user");
+        var profileId = PlayerUtils.getId(profile);
+        var coreData = playerData().get(profileId).getData(CorePlayerData.class);
 
-        var data = module.getPlayer(PlayerUtils.getId(profile));
-        var coreData = playerData().get(PlayerUtils.getId(profile)).getData(CorePlayerData.class);
-
-        if (data.jailed) {
+        if (module.isPlayerJailed(profileId)) {
             source.sendSuccess(() -> module.locale().get("alreadyJailed"), false);
             return 0;
         }
 
         var jailName = StringArgumentType.getString(context, "jail");
-
-        var jails = module.getJails();
-        if (!jails.containsKey(jailName)) {
+        if (module.getJail(jailName).isEmpty()) {
             source.sendSuccess(() -> module.locale().get("jailNotFound"), false);
             return 0;
         }
@@ -83,19 +78,19 @@ public class JailCommand extends ModCommand<JailModule> {
                 return;
             }
 
-            var player = source.getServer().getPlayerList().getPlayer(PlayerUtils.getId(profile));
+            var player = source.getServer().getPlayerList().getPlayer(profileId);
+            var jailedBy = source.isPlayer() ? source.getPlayer().getUUID() : new UUID(0L, 0L);
+            var previousLocation = player != null ? new ServerLocation(player) : coreData.logoffPosition;
+            var result = module.jailPlayer(profileId, jailName, seconds, reason, jailedBy, previousLocation);
 
-            data.jailed = true;
-            data.jailedBy = source.isPlayer() ? source.getPlayer().getUUID() : new UUID(0L, 0L);
-            data.jailedOn = new Date();
-            data.jailName = jailName;
-            data.jailTime = seconds;
-            data.jailReason = reason;
+            if (result == JailModule.JailResult.ALREADY_JAILED) {
+                source.sendSuccess(() -> module.locale().get("alreadyJailed"), false);
+                return;
+            }
 
-            if (player != null) {
-                data.previousLocation = new ServerLocation(player);
-            } else {
-                data.previousLocation = coreData.logoffPosition;
+            if (result == JailModule.JailResult.JAIL_NOT_FOUND) {
+                source.sendSuccess(() -> module.locale().get("jailNotFound"), false);
+                return;
             }
 
             var map = Map.of(
@@ -127,7 +122,6 @@ public class JailCommand extends ModCommand<JailModule> {
     }
 
     private CompletableFuture<Suggestions> suggestJails(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        var jails = module.getJails().keySet().stream();
-        return SharedSuggestionProvider.suggest(jails, builder);
+        return SharedSuggestionProvider.suggest(module.getJailNames().stream(), builder);
     }
 }

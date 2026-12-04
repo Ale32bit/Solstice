@@ -3,10 +3,8 @@ package me.alexdevs.solstice.modules.helpOp.commands;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import me.alexdevs.solstice.api.utils.PlaceholderUtils;
-import me.alexdevs.solstice.api.events.HelpOpCallback;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.modules.helpOp.HelpOpModule;
-import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
@@ -34,7 +32,7 @@ public class HelpOpCommand extends ModCommand<HelpOpModule> {
                 .then(argument("message", StringArgumentType.greedyString())
                         .executes(context -> {
                             var source = context.getSource();
-                            source.getPlayerOrException(); // Ensure the command is run by a player
+                            var player = source.getPlayerOrException();
                             var sourceContext = PlaceholderUtils.of(source);
                             var message = StringArgumentType.getString(context, "message");
 
@@ -47,15 +45,7 @@ public class HelpOpCommand extends ModCommand<HelpOpModule> {
                                     placeholders
 
                             );
-                            source.getServer().sendSystemMessage(requestMessage);
-
-                            source.getServer().getPlayerList().getPlayers().forEach(player -> {
-                                if (Permissions.check(player, getPermissionNode("operator"), 1)) {
-                                    player.sendSystemMessage(requestMessage);
-                                }
-                            });
-
-                            HelpOpCallback.EVENT.invoker().onHelpRequest(source.getPlayer(), message);
+                            module.sendHelpOp(player, requestMessage, message);
 
                             source.sendSuccess(() -> module.locale().get("helpRequestFeedback", sourceContext, placeholders), false);
 

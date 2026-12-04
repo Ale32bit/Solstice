@@ -6,7 +6,6 @@ import com.mojang.brigadier.context.CommandContext;
 import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.modules.warp.WarpModule;
-import me.alexdevs.solstice.modules.warp.data.WarpServerData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
@@ -33,17 +32,13 @@ public class DeleteWarpCommand extends ModCommand<WarpModule> {
                 .requires(require("set", 2))
                 .then(argument("name", StringArgumentType.word())
                         .suggests((context, builder) -> {
-                            var serverData = serverData().getData(WarpServerData.class);
-                            return SharedSuggestionProvider.suggest(serverData.warps.keySet().stream().sorted(), builder);
+                            return SharedSuggestionProvider.suggest(module.getWarpNames().stream().sorted(), builder);
                         })
                         .executes(context -> execute(context, StringArgumentType.getString(context, "name"))));
     }
 
     private int execute(CommandContext<CommandSourceStack> context, String name) {
-        var serverData = serverData().getData(WarpServerData.class);
-        var warps = serverData.warps;
-
-        if (!warps.containsKey(name)) {
+        if (!module.deleteWarp(name)) {
             context.getSource().sendSuccess(() -> module.locale().get(
                     "warpNotFound",
                     Map.of(
@@ -52,8 +47,6 @@ public class DeleteWarpCommand extends ModCommand<WarpModule> {
             ), true);
             return 0;
         }
-
-        warps.remove(name);
 
         context.getSource().sendSuccess(() -> module.locale().get(
                 "deleted",

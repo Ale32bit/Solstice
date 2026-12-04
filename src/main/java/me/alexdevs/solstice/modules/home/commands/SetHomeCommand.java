@@ -49,8 +49,6 @@ public class SetHomeCommand extends ModCommand<HomeModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, String name, boolean forced) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var data = module.getData(player.getUUID());
-        var homes = data.homes;
         var playerContext = PlaceholderContext.of(player);
 
         var placeholders = Map.of(
@@ -62,49 +60,43 @@ public class SetHomeCommand extends ModCommand<HomeModule> {
                 )
         );
 
-        var exists = homes.containsKey(name);
-        if (exists && !forced) {
-            var text = module.locale().get(
-                    "homeExists",
-                    playerContext,
-                    placeholders
-            );
-
-            context.getSource().sendSuccess(() -> text, false);
-
-            return 0;
-        }
-
-        homes.remove(name);
-
-        var groups = module.getConfig().homes;
-        var maxHomes = Integer.MIN_VALUE;
-        for(var entry : groups.entrySet()) {
-            var group = entry.getKey();
-            if(Permissions.check(player, "group." + group)) {
-                maxHomes = Math.max(maxHomes, entry.getValue());
-            }
-        }
-
+        var maxHomes = module.getMaxHomes(group -> Permissions.check(player, "group." + group));
         var allowUnlimited = Permissions.check(player, getPermissionNode("unlimited"), 3);
-        if (!allowUnlimited && homes.size() >= maxHomes) {
-            context.getSource().sendSuccess(() -> module.locale().get(
-                    "maxHomesReached",
-                    playerContext,
-                    placeholders
-            ), false);
-            return 0;
+        var result = module.setHome(
+                player.getUUID(),
+                name,
+                new ServerLocation(player),
+                forced,
+                maxHomes,
+                allowUnlimited
+        );
+
+        switch (result) {
+            case ALREADY_EXISTS -> {
+                context.getSource().sendSuccess(() -> module.locale().get(
+                        "homeExists",
+                        playerContext,
+                        placeholders
+                ), false);
+                return 0;
+            }
+            case LIMIT_REACHED -> {
+                context.getSource().sendSuccess(() -> module.locale().get(
+                        "maxHomesReached",
+                        playerContext,
+                        placeholders
+                ), false);
+                return 0;
+            }
+            case SET -> {
+                context.getSource().sendSuccess(() -> module.locale().get(
+                        "homeSetSuccess",
+                        playerContext,
+                        placeholders
+                ), false);
+                return 1;
+            }
+            default -> throw new IllegalStateException("Unexpected value: " + result);
         }
-
-        var homePosition = new ServerLocation(player);
-        homes.put(name, homePosition);
-
-        context.getSource().sendSuccess(() -> module.locale().get(
-                "homeSetSuccess",
-                playerContext,
-                placeholders
-        ), false);
-
-        return 1;
     }
 }

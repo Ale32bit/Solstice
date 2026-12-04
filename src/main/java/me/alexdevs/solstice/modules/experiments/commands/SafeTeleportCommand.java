@@ -31,7 +31,7 @@ public class SafeTeleportCommand extends ModCommand<ExperimentsModule> {
 
                             var loc = new ServerLocation(pos.getX(), pos.getY(), pos.getZ(), 0, 0, context.getSource().getLevel());
 
-                            var success = loc.safeTeleport(player);
+                            var success = module.safeTeleport(player, loc);
                             if (!success) {
                                 context.getSource().sendFailure(Component.literal("Could not find a safe position nearby!"));
                                 return 0;

@@ -141,4 +141,34 @@ public class SpawnModule extends ModuleBase.Toggleable {
     public @Nullable ServerLocation getFirstSpawn() {
         return serverData().getData(SpawnServerData.class).firstSpawn;
     }
+
+    public void setFirstSpawn(ServerLocation location) {
+        getServerData().firstSpawn = location;
+    }
+
+    public void clearFirstSpawn() {
+        getServerData().firstSpawn = null;
+    }
+
+    public boolean teleportFirstSpawn(ServerPlayer player) {
+        var firstSpawn = getFirstSpawn();
+        if (firstSpawn == null) {
+            return false;
+        }
+
+        firstSpawn.teleport(player);
+        return true;
+    }
+
+    public void setWorldSpawn(ServerLevel world, ServerLocation location) {
+        // world spawn point is ignored on non-overworld levels
+        if (world.dimension() == Level.OVERWORLD) {
+            //? >= 1.21.11
+            //world.setRespawnData(new LevelData.RespawnData(new GlobalPos(location.getWorldKey(), new BlockPos(location.getBlockPos().getX(), location.getBlockPos().getY(), location.getBlockPos().getZ())), location.getYaw(), location.getPitch()));
+            //? < 1.21.11
+            world.setDefaultSpawnPos(location.getBlockPos(), location.getYaw());
+        } else {
+            getServerData().spawnPoints.put(location.getWorld(), location);
+        }
+    }
 }

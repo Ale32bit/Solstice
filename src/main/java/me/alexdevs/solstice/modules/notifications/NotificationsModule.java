@@ -70,6 +70,44 @@ public class NotificationsModule extends ModuleBase.Toggleable {
         return playerData().get(player).getData(NotificationsPlayerData.class);
     }
 
+    public void setSound(ServerPlayer player, String soundId) {
+        getPlayerData(player).soundId = soundId;
+    }
+
+    public void setPitch(ServerPlayer player, float pitch) {
+        getPlayerData(player).pitch = pitch;
+    }
+
+    public void setVolume(ServerPlayer player, int percent) {
+        getPlayerData(player).volume = percent / 100f;
+    }
+
+    public void setAfkOnly(ServerPlayer player, boolean value) {
+        getPlayerData(player).afkOnly = value;
+    }
+
+    public void setOnChat(ServerPlayer player, boolean value) {
+        getPlayerData(player).onChat = value;
+    }
+
+    public boolean toggle(ServerPlayer player) {
+        var data = getPlayerData(player);
+        data.enable = !data.enable;
+        return data.enable;
+    }
+
+    public void reset(ServerPlayer player) {
+        var data = getPlayerData(player);
+        data.soundId = null;
+        data.pitch = null;
+        data.volume = null;
+        data.afkOnly = null;
+    }
+
+    public boolean isEnabledFor(ServerPlayer player) {
+        return getPlayerData(player).enable;
+    }
+
     public PlayerNotificationSettings getPlayerSettings(ServerPlayer player) {
         var data = getPlayerData(player);
         var config = getConfig();

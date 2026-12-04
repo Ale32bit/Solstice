@@ -22,6 +22,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 //? >= 1.21.4
@@ -185,5 +187,29 @@ public class PowerToolModule extends ModuleBase.Toggleable {
 
     public PowerToolPlayerData getData(UUID uuid) {
         return playerData().get(uuid).getData(PowerToolPlayerData.class);
+    }
+
+    public void setAction(UUID uuid, String itemId, Action action, String command) {
+        getData(uuid).powerTools
+                .computeIfAbsent(itemId, key -> new HashMap<>())
+                .put(action, command);
+    }
+
+    public boolean clearAction(UUID uuid, String itemId, Action action) {
+        var actions = getData(uuid).powerTools.get(itemId);
+        if (actions == null) {
+            return false;
+        }
+
+        actions.remove(action);
+        return true;
+    }
+
+    public void clearItem(UUID uuid, String itemId) {
+        getData(uuid).powerTools.remove(itemId);
+    }
+
+    public Map<Action, String> getActions(UUID uuid, String itemId) {
+        return Map.copyOf(getData(uuid).powerTools.getOrDefault(itemId, Map.of()));
     }
 }

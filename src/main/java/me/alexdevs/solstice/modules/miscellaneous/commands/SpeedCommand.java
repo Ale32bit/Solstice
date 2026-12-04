@@ -64,23 +64,15 @@ public class SpeedCommand extends ModCommand<MiscellaneousModule> {
 
     private int setWalkingSpeed(CommandContext<CommandSourceStack> context, float speedMultiplier) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-
-        var attributes = player.getAttributes();
-        var instance = attributes.getInstance(Attributes.MOVEMENT_SPEED);
-        var id = Solstice.ID.withPath("walking_speed_multiplier");
+        module.setWalkingSpeed(player, speedMultiplier);
 
         var map = Map.of(
                 "speed", Component.nullToEmpty(String.valueOf(speedMultiplier))
         );
 
         if (speedMultiplier == 1) {
-            instance.removeModifier(id.get());
-
             context.getSource().sendSuccess(() -> module.locale().get("walkSpeedReset", map), true);
         } else {
-            var modifier = new AttributeModifier(id.get(), speedMultiplier, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-            instance.addOrUpdateTransientModifier(modifier);
-
             context.getSource().sendSuccess(() -> module.locale().get("walkSpeedSet", map), true);
         }
 
@@ -89,10 +81,7 @@ public class SpeedCommand extends ModCommand<MiscellaneousModule> {
 
     private int setFlyingSpeed(CommandContext<CommandSourceStack> context, float speedMultiplier) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-
-        var abilities = player.getAbilities();
-        abilities.setFlyingSpeed(MiscellaneousModule.DEFAULT_FLY_SPEED * speedMultiplier);
-        player.onUpdateAbilities();
+        module.setFlyingSpeed(player, speedMultiplier);
 
         var map = Map.of(
                 "speed", Component.nullToEmpty(String.valueOf(speedMultiplier))

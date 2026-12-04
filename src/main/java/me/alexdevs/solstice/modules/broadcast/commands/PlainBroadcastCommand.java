@@ -3,7 +3,6 @@ package me.alexdevs.solstice.modules.broadcast.commands;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import me.alexdevs.solstice.api.utils.PlaceholderUtils;
-import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.api.text.Format;
 import me.alexdevs.solstice.modules.broadcast.BroadcastModule;
@@ -34,7 +33,7 @@ public class PlainBroadcastCommand extends ModCommand<BroadcastModule> {
                             var message = StringArgumentType.getString(context, "message");
                             var serverContext = PlaceholderUtils.of(context.getSource());
 
-                            context.getSource().getServer().getPlayerList().broadcastSystemMessage(Format.parse(message, serverContext), false);
+                            module.broadcast(Format.parse(message, serverContext));
 
                             return 1;
                         }));

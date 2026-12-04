@@ -11,7 +11,6 @@ import me.alexdevs.solstice.modules.ban.BanModule;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.GameProfileArgument;
 
-import java.util.Calendar;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
@@ -25,11 +24,7 @@ public class TempBanCommand extends ModCommand<BanModule> {
     }
 
     private static Date getDateFromNow(int seconds) {
-        var now = new Date();
-        var c = Calendar.getInstance();
-        c.setTime(now);
-        c.add(Calendar.SECOND, seconds);
-        return c.getTime();
+        return BanModule.expiryDate(new Date(), seconds);
     }
 
     @Override
@@ -53,6 +48,6 @@ public class TempBanCommand extends ModCommand<BanModule> {
     private int execute(CommandContext<CommandSourceStack> context, Collection<ProfileOrNameAndId> targets, String reason, int duration) throws CommandSyntaxException {
         var expiryDate = getDateFromNow(duration);
 
-        return BanCommand.execute(context, targets, reason, expiryDate);
+        return BanCommand.execute(module, context, targets, reason, expiryDate);
     }
 }

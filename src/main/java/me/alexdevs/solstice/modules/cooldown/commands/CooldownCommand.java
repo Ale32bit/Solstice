@@ -61,79 +61,59 @@ public class CooldownCommand extends ModCommand<CooldownModule> {
     private int clearCooldown(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = EntityArgument.getPlayer(context, "player");
         var key = StringArgumentType.getString(context, "key");
-
-        if(module.isExempt(player, key)) {
-            var placeholders = Map.of(
-                    "player", player.getName(),
-                    "key", Component.literal(key)
-            );
-
-            context.getSource().sendFailure(module.locale().get("exempt", placeholders));
-
-            return 0;
-        }
-
-        var value = module.getCooldown(player, key);
-        if(value.isEmpty()) {
-            var placeholders = Map.of(
-                    "player", player.getName(),
-                    "key", Component.literal(key)
-            );
-
-            context.getSource().sendFailure(module.locale().get("noCooldown", placeholders));
-
-            return 0;
-        }
-
-        module.clear(player, key);
+        var result = module.clearCooldown(player, key);
 
         var placeholders = Map.of(
                 "player", player.getName(),
                 "key", Component.literal(key)
         );
 
-        context.getSource().sendSuccess(() -> module.locale().get("cleared", placeholders), true);
-
-        return 1;
+        return switch (result.status()) {
+            case EXEMPT -> {
+                context.getSource().sendFailure(module.locale().get("exempt", placeholders));
+                yield 0;
+            }
+            case NOT_ON_COOLDOWN -> {
+                context.getSource().sendFailure(module.locale().get("noCooldown", placeholders));
+                yield 0;
+            }
+            case CLEARED -> {
+                context.getSource().sendSuccess(() -> module.locale().get("cleared", placeholders), true);
+                yield 1;
+            }
+            default -> throw new IllegalStateException("Unexpected value: " + result.status());
+        };
     }
 
     private int checkCooldown(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = EntityArgument.getPlayer(context, "player");
         var key = StringArgumentType.getString(context, "key");
+        var result = module.checkCooldown(player, key);
 
-        if(module.isExempt(player, key)) {
-            var placeholders = Map.of(
-                    "player", player.getName(),
-                    "key", Component.literal(key)
-            );
-
-            context.getSource().sendFailure(module.locale().get("exempt", placeholders));
-
-            return 0;
-        }
-
-        var value = module.getCooldown(player, key);
-        if(value.isEmpty()) {
-            var placeholders = Map.of(
-                    "player", player.getName(),
-                    "key", Component.literal(key)
-            );
-
-            context.getSource().sendFailure(module.locale().get("noCooldown", placeholders));
-
-            return 0;
-        }
-
-        var span = TimeSpan.toShortString(value.get());
-
-        var placeholders = Map.of(
+        var basePlaceholders = Map.of(
                 "player", player.getName(),
-                "key", Component.literal(key),
-                "timespan", Component.nullToEmpty(span)
+                "key", Component.literal(key)
         );
 
-        context.getSource().sendSuccess(() -> module.locale().get("checkResult", placeholders), false);
-
-        return 1;
+        return switch (result.status()) {
+            case EXEMPT -> {
+                context.getSource().sendFailure(module.locale().get("exempt", basePlaceholders));
+                yield 0;
+            }
+            case NOT_ON_COOLDOWN -> {
+                context.getSource().sendFailure(module.locale().get("noCooldown", basePlaceholders));
+                yield 0;
+            }
+            case ON_COOLDOWN -> {
+                var placeholders = Map.of(
+                        "player", player.getName(),
+                        "key", Component.literal(key),
+                        "timespan", Component.nullToEmpty(TimeSpan.toShortString(result.seconds()))
+                );
+                context.getSource().sendSuccess(() -> module.locale().get("checkResult", placeholders), false);
+                yield 1;
+            }
+            default -> throw new IllegalStateException("Unexpected value: " + result.status());
+        };
     }
 }

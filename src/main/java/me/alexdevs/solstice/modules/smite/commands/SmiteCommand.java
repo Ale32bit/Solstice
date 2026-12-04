@@ -4,17 +4,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import me.alexdevs.solstice.api.Raycast;
 import me.alexdevs.solstice.api.module.ModCommand;
-import me.alexdevs.solstice.api.utils.EntityUtils;
-import me.alexdevs.solstice.api.utils.PlayerUtils;
 import me.alexdevs.solstice.modules.smite.SmiteModule;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.phys.HitResult;
 
 import java.util.List;
 
@@ -22,13 +15,6 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 public class SmiteCommand extends ModCommand<SmiteModule> {
-    //? if >= 26.1
-    //public static final EntityType<?> entityType = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT;
-    //? if < 26.1
-    public static final EntityType<?> entityType = EntityType.LIGHTNING_BOLT;
-    public static final int maxTimes = 1024;
-    public static final int maxDistance = 512;
-
     public SmiteCommand(SmiteModule module) {
         super(module);
     }
@@ -47,7 +33,7 @@ public class SmiteCommand extends ModCommand<SmiteModule> {
                         .executes(context ->
                                 execute(context, 1)
                         )
-                        .then(argument("times", IntegerArgumentType.integer(0, maxTimes))
+                        .then(argument("times", IntegerArgumentType.integer(0, SmiteModule.MAX_TIMES))
                                 .executes(context ->
                                         execute(context, IntegerArgumentType.getInteger(context, "times"))
                                 )));
@@ -55,36 +41,12 @@ public class SmiteCommand extends ModCommand<SmiteModule> {
 
     private int executePos(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-
-        var result = Raycast.cast(player, maxDistance);
-        if (result.getType() == HitResult.Type.MISS) {
-            return 0;
-        }
-
-        summon(PlayerUtils.getLevel(player), result.getBlockPos().above());
-
-        return 1;
+        return module.smiteLookedAt(player) ? 1 : 0;
     }
 
     private int execute(CommandContext<CommandSourceStack> context, int times) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
         var targets = EntityArgument.getEntities(context, "target");
-        var timesToSummon = targets.size() * times;
-        if (timesToSummon > maxTimes) {
-            times = maxTimes / targets.size();
-            if (times == 0)
-                times = 1;
-        }
-        for (var i = 0; i < times; i++) {
-            targets.forEach(target ->
-                    summon(PlayerUtils.getLevel(player), target.blockPosition())
-            );
-        }
-
-        return targets.size();
-    }
-
-    private void summon(ServerLevel world, BlockPos pos) {
-        EntityUtils.createWithCommand(entityType, world, world::addFreshEntity, pos, false, false);
+        return module.smite(player, targets, times);
     }
 }

@@ -30,7 +30,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import me.alexdevs.solstice.core.Scheduler;
 
+import java.util.Date;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -194,12 +197,71 @@ public class JailModule extends ModuleBase.Toggleable {
         return serverData().getData(JailServerData.class).jails;
     }
 
+    public List<String> getJailNames() {
+        return List.copyOf(getJails().keySet());
+    }
+
+    public Optional<ServerLocation> getJail(String name) {
+        return Optional.ofNullable(getJails().get(name));
+    }
+
+    public boolean createJail(String name, ServerLocation location) {
+        var jails = getJails();
+        if (jails.containsKey(name)) {
+            return false;
+        }
+
+        jails.put(name, location);
+        return true;
+    }
+
+    public boolean deleteJail(String name) {
+        return getJails().remove(name) != null;
+    }
+
     public JailPlayerData getPlayer(UUID uuid) {
         return playerData().get(uuid).getData(JailPlayerData.class);
     }
 
     public boolean isPlayerJailed(UUID uuid) {
         return getPlayer(uuid).jailed;
+    }
+
+    public JailResult jailPlayer(UUID target, String jailName, int seconds, String reason, UUID jailedBy, ServerLocation previousLocation) {
+        var data = getPlayer(target);
+        if (data.jailed) {
+            return JailResult.ALREADY_JAILED;
+        }
+
+        if (!getJails().containsKey(jailName)) {
+            return JailResult.JAIL_NOT_FOUND;
+        }
+
+        data.jailed = true;
+        data.jailedBy = jailedBy;
+        data.jailedOn = new Date();
+        data.jailName = jailName;
+        data.jailTime = seconds;
+        data.jailReason = reason;
+        data.previousLocation = previousLocation;
+
+        return JailResult.JAILED;
+    }
+
+    public boolean teleportToJail(ServerPlayer player, String name) {
+        var jail = getJails().get(name);
+        if (jail == null) {
+            return false;
+        }
+
+        jail.teleport(player);
+        return true;
+    }
+
+    public enum JailResult {
+        JAILED,
+        ALREADY_JAILED,
+        JAIL_NOT_FOUND
     }
 
     private void tryNotifyPlayer(Player player, Component message) {

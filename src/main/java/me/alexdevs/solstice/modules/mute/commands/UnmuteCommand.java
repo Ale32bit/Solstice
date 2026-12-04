@@ -33,13 +33,9 @@ public class UnmuteCommand extends ModCommand<MuteModule> {
                         .executes(context -> {
                             var targets = GameProfileArgument.getGameProfiles(context, "targets");
 
-                            targets.forEach(profile -> {
-                                var playerData = module.getPlayerData(PlayerUtils.getId(profile));
-                                playerData.muted = false;
-                                playerData.mutedUntil = null;
-                            });
-
-                            playerData().saveAll();
+                            module.unmutePlayers(
+                                    targets.stream().map(profile -> PlayerUtils.getId(profile)).toList()
+                            );
 
                             String localeKey;
                             if (targets.size() == 1) {

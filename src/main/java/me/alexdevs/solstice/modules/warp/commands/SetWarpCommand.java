@@ -8,7 +8,6 @@ import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.ServerLocation;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.modules.warp.WarpModule;
-import me.alexdevs.solstice.modules.warp.data.WarpServerData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
@@ -39,12 +38,7 @@ public class SetWarpCommand extends ModCommand<WarpModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var serverData = serverData().getData(WarpServerData.class);
-
-        var warps = serverData.warps;
-
-        var warpPosition = new ServerLocation(player);
-        warps.put(name, warpPosition);
+        module.setWarp(name, new ServerLocation(player));
 
         context.getSource().sendSuccess(() -> module.locale().get(
                 "created",

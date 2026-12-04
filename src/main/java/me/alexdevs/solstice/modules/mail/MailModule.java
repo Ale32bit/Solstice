@@ -14,8 +14,11 @@ import me.alexdevs.solstice.core.Scheduler;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 public class MailModule extends ModuleBase.Toggleable {
@@ -62,6 +65,28 @@ public class MailModule extends ModuleBase.Toggleable {
 
     public List<PlayerMail> getMailList(UUID playerUuid) {
         return getMailData(playerUuid).mails.stream().toList();
+    }
+
+    public Optional<PlayerMail> getMail(UUID playerUuid, int index) {
+        var mails = getMailData(playerUuid).mails;
+        if (index < 0 || index >= mails.size()) {
+            return Optional.empty();
+        }
+        return Optional.of(mails.get(index));
+    }
+
+    public boolean notifyRecipient(MinecraftServer server, ServerPlayer sender, UUID recipientId) {
+        var recipient = server.getPlayerList().getPlayer(recipientId);
+        if (recipient == null) {
+            return true;
+        }
+
+        if (ignoreModule.isIgnoring(recipient, sender)) {
+            return false;
+        }
+
+        recipient.sendSystemMessage(locale().get("mailReceived", PlaceholderContext.of(recipient)));
+        return true;
     }
 
     public boolean deleteMail(UUID playerUuid, int index) {

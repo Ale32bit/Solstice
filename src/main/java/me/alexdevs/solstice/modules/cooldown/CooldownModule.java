@@ -227,6 +227,42 @@ public class CooldownModule extends ModuleBase.Toggleable {
         cooldown.remove(node);
     }
 
+    public CooldownResult checkCooldown(ServerPlayer player, String key) {
+        if (isExempt(player, key)) {
+            return new CooldownResult(CooldownResult.Status.EXEMPT, 0);
+        }
+
+        var value = getCooldown(player, key);
+        if (value.isEmpty()) {
+            return new CooldownResult(CooldownResult.Status.NOT_ON_COOLDOWN, 0);
+        }
+
+        return new CooldownResult(CooldownResult.Status.ON_COOLDOWN, value.get());
+    }
+
+    public CooldownResult clearCooldown(ServerPlayer player, String key) {
+        if (isExempt(player, key)) {
+            return new CooldownResult(CooldownResult.Status.EXEMPT, 0);
+        }
+
+        var value = getCooldown(player, key);
+        if (value.isEmpty()) {
+            return new CooldownResult(CooldownResult.Status.NOT_ON_COOLDOWN, 0);
+        }
+
+        clear(player, key);
+        return new CooldownResult(CooldownResult.Status.CLEARED, 0);
+    }
+
+    public record CooldownResult(Status status, int seconds) {
+        public enum Status {
+            EXEMPT,
+            NOT_ON_COOLDOWN,
+            ON_COOLDOWN,
+            CLEARED
+        }
+    }
+
     public List<String> getKeys() {
         return getConfig().nodes.keySet().stream().toList();
     }

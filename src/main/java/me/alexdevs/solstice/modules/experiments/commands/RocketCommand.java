@@ -9,14 +9,9 @@ import me.alexdevs.solstice.api.command.flags.Flag;
 import me.alexdevs.solstice.api.command.flags.FloatFlag;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.modules.experiments.ExperimentsModule;
-import me.alexdevs.solstice.modules.miscellaneous.DummyExplosion;
-import me.alexdevs.solstice.modules.miscellaneous.MiscellaneousModule;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 
 import java.util.List;
 
@@ -55,27 +50,8 @@ public class RocketCommand extends ModCommand<ExperimentsModule> {
             power = powerFlag.getValue();
         }
 
-        var count = 0;
-        for (var player : targets) {
-            count++;
-            if (explode) {
-                var world = (ServerLevel) player.level();
-                var pos = player.position();
-                DummyExplosion.spawn(world, pos, power * 2);
-                world.playSound(null,
-                        pos.x, pos.y, pos.z,
-                        SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.MASTER,
-                        2, 1);
-            }
+        module.rocket(targets, explode, power);
 
-            player.push(0, power, 0);
-            //? >= 26.3
-            //player.syncVelocity = true;
-            //? < 26.3
-            player.hurtMarked = true;
-        }
-
-
-        return count;
+        return targets.size();
     }
 }

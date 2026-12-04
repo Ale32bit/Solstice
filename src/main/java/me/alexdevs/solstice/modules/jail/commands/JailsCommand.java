@@ -53,12 +53,11 @@ public class JailsCommand extends ModCommand<JailModule> {
     }
 
     private CompletableFuture<Suggestions> suggestJails(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        var jails = module.getJails().keySet().stream();
-        return SharedSuggestionProvider.suggest(jails, builder);
+        return SharedSuggestionProvider.suggest(module.getJailNames().stream(), builder);
     }
 
     private int listJails(CommandContext<CommandSourceStack> context) {
-        var jails = module.getJails().keySet().stream().toList();
+        var jails = module.getJailNames().stream().toList();
 
         if(jails.isEmpty()) {
             context.getSource().sendSuccess(() -> module.locale().get("noJails"), false);
@@ -90,14 +89,10 @@ public class JailsCommand extends ModCommand<JailModule> {
         var jailName = StringArgumentType.getString(context, "name");
 
         var position = new ServerLocation(player);
-
-        var jails = module.getJails();
-        if (jails.containsKey(jailName)) {
+        if (!module.createJail(jailName, position)) {
             context.getSource().sendSuccess(() -> module.locale().get("jailAlreadyExists"), false);
             return 0;
         }
-
-        jails.put(jailName, position);
 
         var map = Map.of(
                 "jail", Component.nullToEmpty(jailName)
@@ -110,13 +105,10 @@ public class JailsCommand extends ModCommand<JailModule> {
     private int deleteJail(CommandContext<CommandSourceStack> context) {
         var jailName = StringArgumentType.getString(context, "name");
 
-        var jails = module.getJails();
-        if (!jails.containsKey(jailName)) {
+        if (!module.deleteJail(jailName)) {
             context.getSource().sendSuccess(() -> module.locale().get("jailNotFound"), false);
             return 0;
         }
-
-        jails.remove(jailName);
 
         var map = Map.of(
                 "jail", Component.nullToEmpty(jailName)
@@ -129,21 +121,17 @@ public class JailsCommand extends ModCommand<JailModule> {
     private int teleport(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
         var jailName = StringArgumentType.getString(context, "name");
-        var jails = module.getJails();
-        if(!jails.containsKey(jailName)) {
+        if (module.getJail(jailName).isEmpty()) {
             context.getSource().sendSuccess(() -> module.locale().get("jailNotFound"), false);
             return 0;
         }
-
-        var jail = jails.get(jailName);
 
         var map = Map.of(
                 "jail", Component.nullToEmpty(jailName)
         );
 
         context.getSource().sendSuccess(() -> module.locale().get("teleporting", map), true);
-
-        jail.teleport(player);
+        module.teleportToJail(player, jailName);
 
         return 1;
     }

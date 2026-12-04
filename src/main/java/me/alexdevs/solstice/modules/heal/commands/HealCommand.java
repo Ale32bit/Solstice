@@ -67,7 +67,7 @@ public class HealCommand extends ModCommand<HealModule> {
     }
 
     private void heal(CommandContext<CommandSourceStack> context, LivingEntity entity, int count) {
-        entity.setHealth(entity.getMaxHealth());
+        module.heal(entity);
 
         if( count == 1) {
             var placeholders = Map.of(

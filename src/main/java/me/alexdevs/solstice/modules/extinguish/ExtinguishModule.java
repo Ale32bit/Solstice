@@ -8,6 +8,7 @@ import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.level.ServerPlayer;
 public class ExtinguishModule extends ModuleBase.Toggleable {
     
 
@@ -18,5 +19,9 @@ public class ExtinguishModule extends ModuleBase.Toggleable {
     @Override
     public void init() {
         commands.add(new ExtinguishCommand(this));
+    }
+
+    public void extinguish(ServerPlayer player) {
+        player.clearFire();
     }
 }

@@ -1,6 +1,5 @@
 package me.alexdevs.solstice.modules.ban.commands;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -9,6 +8,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.api.module.Utils;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
+import me.alexdevs.solstice.api.utils.ProfileOrNameAndId;
 import me.alexdevs.solstice.modules.ban.BanModule;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -45,29 +45,22 @@ public class UnbanCommand extends ModCommand<BanModule> {
         return literal(name)
                 .requires(require(3))
                 .then(Commands.argument("targets", GameProfileArgument.gameProfile())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest((context.getSource()).getServer().getPlayerList().getBans().getUserList(), builder))
-                        .executes(context -> execute(context, GameProfileArgument.getGameProfiles(context, "targets"))));
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(module.getBannedNames(context.getSource().getServer()), builder))
+                        .executes(context -> execute(context, GameProfileArgument.getGameProfiles(context, "targets").stream().map(ProfileOrNameAndId::new).toList())));
     }
 
-    //? < 1.21.11
-    private int execute(CommandContext<CommandSourceStack> context, Collection<GameProfile> targets) throws CommandSyntaxException {
-    //? >= 1.21.11
-    //private int execute(CommandContext<CommandSourceStack> context, Collection<net.minecraft.server.players.NameAndId> targets) throws CommandSyntaxException {
-        var banList = context.getSource().getServer().getPlayerList().getBans();
+    private int execute(CommandContext<CommandSourceStack> context, Collection<ProfileOrNameAndId> targets) throws CommandSyntaxException {
         var source = context.getSource();
-        var pardonCount = 0;
-        for (var profile : targets) {
-            if (banList.isBanned(profile)) {
-                banList.remove(profile);
-                pardonCount++;
-                source.sendSuccess(() -> Component.translatable("commands.pardon.success", Component.nullToEmpty(PlayerUtils.getName(profile))), true);
-            }
+        var unbanned = module.unban(source.getServer(), targets);
+
+        if (unbanned.isEmpty()) {
+            throw ALREADY_UNBANNED_EXCEPTION.create();
         }
 
-        if (pardonCount == 0) {
-            throw ALREADY_UNBANNED_EXCEPTION.create();
-        } else {
-            return pardonCount;
+        for (var profile : unbanned) {
+            source.sendSuccess(() -> Component.translatable("commands.pardon.success", Component.nullToEmpty(PlayerUtils.getName(profile.getProfile()))), true);
         }
+
+        return unbanned.size();
     }
 }

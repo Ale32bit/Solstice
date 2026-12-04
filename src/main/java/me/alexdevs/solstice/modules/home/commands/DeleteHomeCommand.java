@@ -35,24 +35,20 @@ public class DeleteHomeCommand extends ModCommand<HomeModule> {
                 .then(argument("name", StringArgumentType.word())
                         .suggests((context, builder) -> {
                             var player = context.getSource().getPlayerOrException();
-
-                            var data = module.getData(player.getUUID());
-
-                            return SharedSuggestionProvider.suggest(data.homes.keySet().stream().sorted(), builder);
+                            return SharedSuggestionProvider.suggest(module.getHomeNames(player.getUUID()).stream().sorted(), builder);
                         })
                         .executes(context -> execute(context, StringArgumentType.getString(context, "name"))));
     }
 
     private int execute(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var data = module.getData(player.getUUID());
         var playerContext = PlaceholderContext.of(player);
 
         var placeholders = Map.of(
                 "home", Component.nullToEmpty(name)
         );
 
-        if (!data.homes.containsKey(name)) {
+        if (!module.deleteHome(player.getUUID(), name)) {
             context.getSource().sendSuccess(() -> module.locale().get(
                     "homeNotFound",
                     playerContext,
@@ -60,8 +56,6 @@ public class DeleteHomeCommand extends ModCommand<HomeModule> {
             ), false);
             return 1;
         }
-
-        data.homes.remove(name);
 
         context.getSource().sendSuccess(() -> module.locale().get(
                 "homeDeleted",

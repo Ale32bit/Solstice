@@ -7,20 +7,14 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import eu.pb4.sgui.api.gui.SimpleGui;
-import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.command.TimeSpan;
 import me.alexdevs.solstice.api.module.ModCommand;
-import me.alexdevs.solstice.modules.kit.KitInventory;
 import me.alexdevs.solstice.modules.kit.KitModule;
 import me.alexdevs.solstice.modules.kit.Utils;
-import me.alexdevs.solstice.modules.kit.data.KitPlayerData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.MenuType;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -130,50 +124,25 @@ public class KitCommand extends ModCommand<KitModule> {
         var source = context.getSource();
         var player = source.getPlayerOrException();
         var name = StringArgumentType.getString(context, "name");
+        var result = module.tryClaimKit(player, name);
 
-        if (!module.hasKitPermission(player, name)) {
-            source.sendSuccess(() -> module.locale().get("noPermission", Map.of("kit", Component.nullToEmpty(name))), false);
-            return 0;
-        }
-
-        var kits = module.getKits();
-        if (!kits.containsKey(name)) {
-            source.sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
-            return 0;
-        }
-
-        var kit = kits.get(name);
-
-        var playerData = playerData().get(player).getData(KitPlayerData.class);
-        if (kit.oneTime && playerData.claimedKits.containsKey(name)) {
-            source.sendSuccess(() -> module.locale().get("alreadyClaimed", Map.of("kit", Component.nullToEmpty(name))), false);
-            return 0;
-        }
-
-        if (kit.cooldownSeconds > 0) {
-            if (playerData.claimedKits.containsKey(name)) {
-                var startDate = playerData.claimedKits.get(name);
-                var nowDate = new Date();
-
-                var delta = (nowDate.getTime() - startDate.getTime()) / 1000;
-                if (delta < kit.cooldownSeconds) {
-                    var remaining = kit.cooldownSeconds - delta;
-
-                    var timespan = TimeSpan.toShortString((int) remaining);
-                    source.sendSuccess(() -> module.locale().get("onCooldown", Map.of(
+        switch (result.status()) {
+            case NO_PERMISSION -> source.sendSuccess(
+                    () -> module.locale().get("noPermission", Map.of("kit", Component.nullToEmpty(name))), false);
+            case NOT_FOUND -> source.sendSuccess(
+                    () -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
+            case ALREADY_CLAIMED -> source.sendSuccess(
+                    () -> module.locale().get("alreadyClaimed", Map.of("kit", Component.nullToEmpty(name))), false);
+            case ON_COOLDOWN -> source.sendSuccess(
+                    () -> module.locale().get("onCooldown", Map.of(
                             "kit", Component.nullToEmpty(name),
-                            "timespan", Component.nullToEmpty(timespan)
+                            "timespan", Component.nullToEmpty(TimeSpan.toShortString(result.remainingSeconds()))
                     )), false);
-                    return 0;
-                }
-            }
+            case CLAIMED -> source.sendSuccess(
+                    () -> module.locale().get("claimed", Map.of("kit", Component.nullToEmpty(name))), false);
         }
 
-        module.claimKit(player, name);
-
-        source.sendSuccess(() -> module.locale().get("claimed", Map.of("kit", Component.nullToEmpty(name))), false);
-
-        return 1;
+        return result.status() == KitModule.ClaimResult.Status.CLAIMED ? 1 : 0;
     }
 
     private int createKit(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -181,36 +150,25 @@ public class KitCommand extends ModCommand<KitModule> {
         var player = source.getPlayerOrException();
         var name = StringArgumentType.getString(context, "name");
 
-        if (module.getKits().containsKey(name)) {
+        var opened = module.openCreateGui(player, name, created -> {
+            if (created) {
+                source.sendSuccess(() -> module.locale().get("created", Map.of("kit", Component.nullToEmpty(name))), true);
+            } else {
+                source.sendSuccess(() -> module.locale().get("alreadyExists"), false);
+            }
+        });
+
+        if (!opened) {
             source.sendSuccess(() -> module.locale().get("alreadyExists"), false);
             return 0;
         }
-
-        var kitInventory = new KitInventory();
-        var container = new SimpleGui(MenuType.GENERIC_9x3, player, false) {
-            @Override
-            //? if >= 1.21.11
-            //public void onPlayerClose(boolean wasManual) {
-            //? if < 1.21.11
-            public void onClose() {
-                if (module.createKit(source.getServer(), name, Utils.getItemStacks(kitInventory))) {
-                    source.sendSuccess(() -> module.locale().get("created", Map.of("kit", Component.nullToEmpty(name))), true);
-                } else {
-                    source.sendSuccess(() -> module.locale().get("alreadyExists"), false);
-                }
-            }
-        };
-
-        Utils.redirect(container, kitInventory);
-        container.setTitle(module.locale().get("newKitTitle", Map.of("kit", Component.nullToEmpty(name))));
-        container.open();
 
         return 1;
     }
 
     private int deleteKit(CommandContext<CommandSourceStack> context) {
         var name = StringArgumentType.getString(context, "name");
-        if (module.getKits().remove(name) != null) {
+        if (module.deleteKit(name)) {
             context.getSource().sendSuccess(() -> module.locale().get("deleted", Map.of("kit", Component.nullToEmpty(name))), true);
         } else {
             context.getSource().sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
@@ -224,30 +182,16 @@ public class KitCommand extends ModCommand<KitModule> {
         var player = source.getPlayerOrException();
         var name = StringArgumentType.getString(context, "name");
 
-        var kits = module.getKits();
-        if (!kits.containsKey(name)) {
-            context.getSource().sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
-            return 0;
-        }
-
-        var kit = kits.get(name);
-        var kitInventory = Utils.createInventory(kit.getItemStacks(source.getServer()));
-
-        var container = new SimpleGui(MenuType.GENERIC_9x3, player, false) {
-            @Override
-            //? if >= 1.21.11
-            //public void onPlayerClose(boolean wasManual) {
-            //? if < 1.21.11
-            public void onClose() {
-                var items = Utils.getItemStacks(kitInventory);
-                kit.itemStacks = items.stream().map(item -> Utils.serializeItemStack(source.getServer(), item)).toList();
+        var opened = module.openEditGui(player, name, saved -> {
+            if (saved) {
                 source.sendSuccess(() -> module.locale().get("edited", Map.of("kit", Component.nullToEmpty(name))), true);
             }
-        };
+        });
 
-        Utils.redirect(container, kitInventory);
-        container.setTitle(module.locale().get("editKitTitle", Map.of("kit", Component.nullToEmpty(name))));
-        container.open();
+        if (!opened) {
+            source.sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
+            return 0;
+        }
 
         return 1;
     }
@@ -256,14 +200,10 @@ public class KitCommand extends ModCommand<KitModule> {
         var name = StringArgumentType.getString(context, "name");
         var enable = BoolArgumentType.getBool(context, "enable");
 
-        var kits = module.getKits();
-        if (!kits.containsKey(name)) {
+        if (!module.setFirstJoin(name, enable)) {
             context.getSource().sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
             return 0;
         }
-
-        var kit = kits.get(name);
-        kit.firstJoin = enable;
 
         context.getSource().sendSuccess(() -> module.locale().get("setFirstJoin", Map.of(
                 "kit", Component.nullToEmpty(name),
@@ -277,14 +217,10 @@ public class KitCommand extends ModCommand<KitModule> {
         var name = StringArgumentType.getString(context, "name");
         var timespan = TimeSpan.getTimeSpan(context, "timespan");
 
-        var kits = module.getKits();
-        if (!kits.containsKey(name)) {
+        if (!module.setCooldown(name, timespan)) {
             context.getSource().sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
             return 0;
         }
-
-        var kit = kits.get(name);
-        kit.cooldownSeconds = timespan;
 
         context.getSource().sendSuccess(() -> module.locale().get("setCooldown", Map.of(
                 "kit", Component.nullToEmpty(name),
@@ -298,14 +234,10 @@ public class KitCommand extends ModCommand<KitModule> {
         var name = StringArgumentType.getString(context, "name");
         var enable = BoolArgumentType.getBool(context, "enable");
 
-        var kits = module.getKits();
-        if (!kits.containsKey(name)) {
+        if (!module.setOneTime(name, enable)) {
             context.getSource().sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
             return 0;
         }
-
-        var kit = kits.get(name);
-        kit.oneTime = enable;
 
         context.getSource().sendSuccess(() -> module.locale().get("setOneTime", Map.of(
                 "kit", Component.nullToEmpty(name),
@@ -319,8 +251,7 @@ public class KitCommand extends ModCommand<KitModule> {
         var name = StringArgumentType.getString(context, "name");
         var player = context.getSource().getPlayerOrException();
 
-        var kits = module.getKits();
-        if (!kits.containsKey(name)) {
+        if (module.getKit(name).isEmpty()) {
             context.getSource().sendSuccess(() -> module.locale().get("notFound", Map.of("kit", Component.nullToEmpty(name))), false);
             return 0;
         }
@@ -332,8 +263,7 @@ public class KitCommand extends ModCommand<KitModule> {
             return 0;
         }
 
-        var kit = kits.get(name);
-        kit.icon = Utils.serializeItemStack(context.getSource().getServer(), stack);
+        module.setIcon(name, Utils.serializeItemStack(context.getSource().getServer(), stack));
 
         context.getSource().sendSuccess(() -> module.locale().get("setIcon", Map.of(
                 "kit", Component.nullToEmpty(name)
@@ -343,8 +273,7 @@ public class KitCommand extends ModCommand<KitModule> {
     }
 
     private CompletableFuture<Suggestions> suggestAllKits(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        var kits = module.getKits().keySet();
-        return SharedSuggestionProvider.suggest(kits, builder);
+        return SharedSuggestionProvider.suggest(module.getKitNames(), builder);
     }
 
     private CompletableFuture<Suggestions> suggestKitList(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {

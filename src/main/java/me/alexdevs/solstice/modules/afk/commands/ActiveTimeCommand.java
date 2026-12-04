@@ -107,8 +107,7 @@ public class ActiveTimeCommand extends ModCommand<AfkModule> {
                                             var profile = LocalGameProfile.getProfile(context, "player");
                                             var time = TimeSpan.getTimeSpan(context, "time");
 
-                                            var data = module.getPlayerData(PlayerUtils.getId(profile));
-                                            data.activeTime = time;
+                                            module.setActiveTime(PlayerUtils.getId(profile), time);
 
                                             var map = Map.of(
                                                     "player", Component.nullToEmpty(PlayerUtils.getName(profile)),

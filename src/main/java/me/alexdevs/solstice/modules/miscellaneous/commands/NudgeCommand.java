@@ -44,29 +44,7 @@ public class NudgeCommand extends ModCommand<MiscellaneousModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, float power, boolean quiet) throws CommandSyntaxException {
         var entities = EntityArgument.getEntities(context, "entities");
-
-        var random = context.getSource().getServer().overworld().getRandom();
-
-        for (var entity : entities) {
-            if (entity instanceof LivingEntity living) {
-                var angle = random.nextDouble() * Math.PI * 2;
-                var x = Math.sin(angle);
-                var z = Math.cos(angle);
-                var vec = new Vec3(x, 0, z).normalize().scale(power);
-
-                living.setDeltaMovement(vec);
-                //? >= 26.3
-                //living.syncVelocity = true;
-                //? < 26.3
-                living.hurtMarked = true;
-                if (!quiet) {
-                    if (entity instanceof ServerPlayer player) {
-                        var pitch = (float) (Math.sin(random.nextDouble() * Math.PI * 2) / 10 + 1);
-                        PlayerUtils.playSound(player, SoundEvents.PLAYER_ATTACK_NODAMAGE, 1f, pitch);
-                    }
-                }
-            }
-        }
+        module.nudge(context.getSource().getServer(), entities, power, quiet);
 
         return 1;
     }

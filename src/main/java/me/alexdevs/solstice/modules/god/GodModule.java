@@ -10,6 +10,7 @@ import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.level.ServerPlayer;
 public class GodModule extends ModuleBase.Toggleable {
     
 
@@ -34,5 +35,16 @@ public class GodModule extends ModuleBase.Toggleable {
                 player.onUpdateAbilities();
             }
         });
+    }
+
+    public boolean toggleGod(ServerPlayer player) {
+        var abilities = player.getAbilities();
+        abilities.invulnerable = !abilities.invulnerable;
+        player.onUpdateAbilities();
+
+        var data = playerData().get(player).getData(GodPlayerData.class);
+        data.invulnerabilityEnabled = abilities.invulnerable;
+
+        return abilities.invulnerable;
     }
 }

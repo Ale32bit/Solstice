@@ -32,8 +32,7 @@ public class SetFirstSpawnCommand extends ModCommand<SpawnModule> {
     }
 
     private int executeDel(CommandContext<CommandSourceStack> context) {
-        var data = module.getServerData();
-        data.firstSpawn = null;
+        module.clearFirstSpawn();
 
         context.getSource().sendSuccess(() -> module.locale().get("firstSpawnDeleted"), true);
 
@@ -42,8 +41,7 @@ public class SetFirstSpawnCommand extends ModCommand<SpawnModule> {
 
     private int executeSet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var data = module.getServerData();
-        data.firstSpawn = new ServerLocation(player);
+        module.setFirstSpawn(new ServerLocation(player));
 
         context.getSource().sendSuccess(() -> module.locale().get("firstSpawnSet"), true);
 

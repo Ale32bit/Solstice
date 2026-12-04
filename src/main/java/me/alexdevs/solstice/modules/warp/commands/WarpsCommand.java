@@ -5,7 +5,6 @@ import me.alexdevs.solstice.api.utils.PlaceholderUtils;
 import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.modules.warp.WarpModule;
-import me.alexdevs.solstice.modules.warp.data.WarpServerData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
@@ -30,8 +29,7 @@ public class WarpsCommand extends ModCommand<WarpModule> {
                 .requires(require(true))
                 .executes(context -> {
                     var source = context.getSource();
-                    var serverDate = serverData().getData(WarpServerData.class);
-                    var warpList = serverDate.warps.keySet().stream().sorted().toList();
+                    var warpList = module.getWarpNames().stream().sorted().toList();
                     var sourceContext = PlaceholderUtils.of(source);
 
                     if(source.isPlayer()) {

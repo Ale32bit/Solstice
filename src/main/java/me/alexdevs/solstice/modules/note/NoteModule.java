@@ -13,6 +13,7 @@ import me.alexdevs.solstice.modules.note.data.NotePlayerData;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
@@ -20,6 +21,7 @@ import me.alexdevs.solstice.locale.LocaleManager;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 public class NoteModule extends ModuleBase.Toggleable {
     
@@ -74,7 +76,41 @@ public class NoteModule extends ModuleBase.Toggleable {
     }
 
     public List<Note> getNotes(UUID uuid) {
-        var data = getData(uuid);
-        return data.notes;
+        return List.copyOf(getData(uuid).notes);
+    }
+
+    public Optional<Note> getNote(UUID uuid, int index) {
+        var notes = getData(uuid).notes;
+        if (index < 0 || index >= notes.size()) {
+            return Optional.empty();
+        }
+        return Optional.of(notes.get(index));
+    }
+
+    public Note addNote(UUID uuid, String message, UUID operator) {
+        var note = new Note(message, operator);
+        getData(uuid).notes.add(note);
+        return note;
+    }
+
+    public boolean deleteNote(UUID uuid, int index) {
+        var notes = getData(uuid).notes;
+        if (index < 0 || index >= notes.size()) {
+            return false;
+        }
+        notes.remove(index);
+        return true;
+    }
+
+    public void clearNotes(UUID uuid) {
+        getData(uuid).notes.clear();
+    }
+
+    public void notifyStaff(MinecraftServer server, Component text) {
+        server.getPlayerList().getPlayers().forEach(player -> {
+            if (Permissions.check(player, getPermissionNode("notify"), 2)) {
+                player.sendSystemMessage(text);
+            }
+        });
     }
 }

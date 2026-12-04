@@ -19,8 +19,6 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 public class FeedCommand extends ModCommand<FeedModule> {
-    private static final int MAX_FOOD_LEVEL = 20;
-
     public FeedCommand(FeedModule module) {
         super(module);
     }
@@ -62,8 +60,7 @@ public class FeedCommand extends ModCommand<FeedModule> {
     }
 
     private void feed(CommandContext<CommandSourceStack> context, ServerPlayer player, int count) {
-        player.getFoodData().setFoodLevel(MAX_FOOD_LEVEL);
-        player.getFoodData().setSaturation(MAX_FOOD_LEVEL);
+        module.feed(player);
 
         if(count == 1) {
             var placeholders = Map.of(

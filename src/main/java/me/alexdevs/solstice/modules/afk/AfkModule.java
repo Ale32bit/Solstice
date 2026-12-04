@@ -282,6 +282,10 @@ public class AfkModule extends ModuleBase.Toggleable {
         return getPlayerData(playerUuid).activeTime;
     }
 
+    public void setActiveTime(UUID playerUuid, int seconds) {
+        getPlayerData(playerUuid).activeTime = seconds;
+    }
+
     public void forceRecalculateLeaderboard() {
         getServerData().forceCalculateLeaderboard = true;
         calculateLeaderboard();

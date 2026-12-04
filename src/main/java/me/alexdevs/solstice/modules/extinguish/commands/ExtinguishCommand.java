@@ -22,7 +22,7 @@ public class ExtinguishCommand extends ModCommand<ExtinguishModule> {
         super(module);
     }
 
-    private static int execute(CommandContext<CommandSourceStack> context, @Nullable Collection<ServerPlayer> players) throws CommandSyntaxException {
+    private int execute(CommandContext<CommandSourceStack> context, @Nullable Collection<ServerPlayer> players) throws CommandSyntaxException {
         var source = context.getSource();
         if (players == null) {
             extinguish(source, source.getPlayerOrException());
@@ -36,8 +36,8 @@ public class ExtinguishCommand extends ModCommand<ExtinguishModule> {
         }
     }
 
-    private static void extinguish(CommandSourceStack source, ServerPlayer player) {
-        player.clearFire();
+    private void extinguish(CommandSourceStack source, ServerPlayer player) {
+        module.extinguish(player);
         source.sendSuccess(() -> Component.literal("Extinguished ").append(source.getDisplayName()), true);
     }
 

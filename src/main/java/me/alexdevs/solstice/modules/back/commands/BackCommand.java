@@ -38,8 +38,7 @@ public class BackCommand extends ModCommand<BackModule> {
         var player = context.getSource().getPlayerOrException();
         var playerContext = PlaceholderContext.of(player);
 
-        var lastPosition = module.getPlayerLastLocation(player.getUUID());
-        if (lastPosition == null) {
+        if (module.getPlayerLastLocation(player.getUUID()) == null) {
             context.getSource().sendSuccess(() -> module.locale().get(
                     "noPosition",
                     playerContext
@@ -51,26 +50,21 @@ public class BackCommand extends ModCommand<BackModule> {
                 "teleporting",
                 playerContext
         ), false);
-        if (force) {
-            lastPosition.teleport(player);
-        } else {
-            var range = module.getConfig().safeCheckRange;
-            var success = lastPosition.safeTeleport(player, true, range);
-            if (!success) {
-                var placeholders = Map.of(
-                        "forceBackButton", Components.button(
-                                module.locale().raw("forceLabel"),
-                                module.locale().raw("forceHover"),
-                                "/back force"
-                        )
-                );
 
-                context.getSource().sendSuccess(() -> module.locale().get(
-                        "teleportFailed",
-                        playerContext,
-                        placeholders
-                ), false);
-            }
+        if (module.teleportBack(player, force) == BackModule.BackTeleportResult.UNSAFE) {
+            var placeholders = Map.of(
+                    "forceBackButton", Components.button(
+                            module.locale().raw("forceLabel"),
+                            module.locale().raw("forceHover"),
+                            "/back force"
+                    )
+            );
+
+            context.getSource().sendSuccess(() -> module.locale().get(
+                    "teleportFailed",
+                    playerContext,
+                    placeholders
+            ), false);
         }
 
         return 1;

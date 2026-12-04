@@ -8,6 +8,9 @@ import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
 
 public class TrashModule extends ModuleBase.Toggleable {
     
@@ -21,5 +24,12 @@ public class TrashModule extends ModuleBase.Toggleable {
         registerLocale(TrashLocale.MODULE);
 
         commands.add(new TrashCommand(this));
+    }
+
+    public void open(ServerPlayer player) {
+        player.openMenu(
+                new SimpleMenuProvider((syncId, inventory, playerx) ->
+                        ChestMenu.threeRows(syncId, inventory),
+                        locale().get("trash")));
     }
 }

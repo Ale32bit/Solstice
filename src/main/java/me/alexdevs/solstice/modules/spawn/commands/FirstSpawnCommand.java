@@ -53,7 +53,7 @@ public class FirstSpawnCommand extends ModCommand<SpawnModule> {
                 playerContext
         ), false);
 
-        module.getFirstSpawn().teleport(player);
+        module.teleportFirstSpawn(player);
     }
 
     @Override

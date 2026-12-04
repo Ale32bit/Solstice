@@ -10,7 +10,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -47,12 +46,8 @@ public class PowerToolCommand extends ModCommand<PowerToolModule> {
                                                 return 0;
                                             }
 
-                                            var data = module.getData(player.getUUID());
-
                                             var itemId = module.getStackId(item);
-
-                                            var powerTool = data.powerTools.computeIfAbsent(itemId, s -> new HashMap<>());
-                                            powerTool.put(action, command);
+                                            module.setAction(player.getUUID(), itemId, action, command);
 
                                             var map = Map.of(
                                                     "item", Component.nullToEmpty(itemId),
@@ -83,8 +78,6 @@ public class PowerToolCommand extends ModCommand<PowerToolModule> {
                                         return 0;
                                     }
 
-                                    var data = module.getData(player.getUUID());
-
                                     var itemId = module.getStackId(item);
 
                                     var map = Map.of(
@@ -92,12 +85,10 @@ public class PowerToolCommand extends ModCommand<PowerToolModule> {
                                             "action", Component.nullToEmpty(actionName)
                                     );
 
-                                    if(!data.powerTools.containsKey(itemId)) {
+                                    if (!module.clearAction(player.getUUID(), itemId, action)) {
                                         context.getSource().sendSuccess(() -> module.locale().get("noAction", map), false);
                                         return 0;
                                     }
-
-                                    data.powerTools.get(itemId).remove(action);
 
                                     context.getSource().sendSuccess(() -> module.locale().get("actionCleared", map), false);
 
@@ -115,11 +106,8 @@ public class PowerToolCommand extends ModCommand<PowerToolModule> {
                                 return 0;
                             }
 
-                            var data = module.getData(player.getUUID());
-
                             var itemId = module.getStackId(item);
-
-                            data.powerTools.remove(itemId);
+                            module.clearItem(player.getUUID(), itemId);
 
                             var map = Map.of(
                                     "item", Component.nullToEmpty(itemId)
@@ -142,11 +130,8 @@ public class PowerToolCommand extends ModCommand<PowerToolModule> {
                                 return 0;
                             }
 
-                            var data = module.getData(player.getUUID());
-
                             var itemId = module.getStackId(item);
-
-                            var powertool = data.powerTools.getOrDefault(itemId, Map.of());
+                            var powertool = module.getActions(player.getUUID(), itemId);
 
                             var itemMap = Map.of(
                                     "item", Component.nullToEmpty(itemId)

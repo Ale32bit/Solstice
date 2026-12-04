@@ -8,7 +8,6 @@ import eu.pb4.placeholders.api.PlaceholderContext;
 import me.alexdevs.solstice.Solstice;
 import me.alexdevs.solstice.api.module.ModCommand;
 import me.alexdevs.solstice.modules.warp.WarpModule;
-import me.alexdevs.solstice.modules.warp.data.WarpServerData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
@@ -36,8 +35,9 @@ public class WarpCommand extends ModCommand<WarpModule> {
                 .then(argument("name", StringArgumentType.word())
                         .suggests((context, builder) -> {
                             var player = context.getSource().getPlayerOrException();
-                            var serverData = serverData().getData(WarpServerData.class);
-                            var warps = serverData.warps.keySet().stream().filter(serverPosition -> module.canUseWarp(player, serverPosition)).sorted();
+                            var warps = module.getWarpNames().stream()
+                                    .filter(warp -> module.canUseWarp(player, warp))
+                                    .sorted();
                             return SharedSuggestionProvider.suggest(warps, builder);
                         })
                         .executes(context -> execute(context, StringArgumentType.getString(context, "name"))));
@@ -45,15 +45,13 @@ public class WarpCommand extends ModCommand<WarpModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var serverDate = serverData().getData(WarpServerData.class);
-        var warps = serverDate.warps;
         var playerContext = PlaceholderContext.of(player);
 
         var placeholders = Map.of(
                 "warp", Component.nullToEmpty(name)
         );
 
-        if (!warps.containsKey(name)) {
+        if (module.getWarp(name).isEmpty()) {
             context.getSource().sendSuccess(() -> module.locale().get(
                     "warpNotFound",
                     playerContext,
@@ -79,8 +77,7 @@ public class WarpCommand extends ModCommand<WarpModule> {
                 placeholders
         ), false);
 
-        var warpPosition = warps.get(name);
-        warpPosition.teleport(player);
+        module.teleportWarp(player, name);
 
         return 1;
     }

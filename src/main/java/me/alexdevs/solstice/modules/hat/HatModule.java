@@ -6,10 +6,13 @@ import me.alexdevs.solstice.modules.hat.commands.HatCommand;
 import me.alexdevs.solstice.modules.hat.data.HatConfig;
 import me.alexdevs.solstice.modules.hat.data.HatLocale;
 import me.alexdevs.solstice.api.config.IConfigDataManager;
+import me.alexdevs.solstice.api.utils.ResourceUtils;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 
 import java.util.List;
@@ -58,5 +61,54 @@ public class HatModule extends ModuleBase.Toggleable {
                 return true;
         }
         return false;
+    }
+
+    public HatResult swapHat(ServerPlayer player) {
+        var handStack = player.getMainHandItem();
+        if (handStack.isEmpty()) {
+            return HatResult.NO_ITEM;
+        }
+
+        var config = getConfig();
+
+        //? if >= 26.1 {
+        /*var itemId = ResourceUtils.identifier(handStack.typeHolder().unwrapKey().get()).toString();
+        var tags = handStack.typeHolder().tags();
+        *///? } else {
+        var itemId = ResourceUtils.identifier(handStack.getItemHolder().unwrapKey().get()).toString();
+        var tags = handStack.getTags();
+        //? }
+
+        if (config.whitelistFilter) {
+            if (!isInFilter(itemId) && !isInFilter(tags)) {
+                return HatResult.NOT_ALLOWED;
+            }
+        } else {
+            if (isInFilter(itemId) || isInFilter(tags)) {
+                return HatResult.NOT_ALLOWED;
+            }
+        }
+
+        var inventory = player.getInventory();
+
+        //? if < 1.21.11 {
+        var oldHeadStack = inventory.armor.get(3).copyAndClear(); // head slot
+        var newHeadStack = handStack.copyAndClear();
+        inventory.setItem(inventory.selected, oldHeadStack);
+        inventory.armor.set(3, newHeadStack);
+        //? } else {
+        /*var oldHeadStack = player.getItemBySlot(EquipmentSlot.HEAD);
+        var newHeadStack = handStack.copyAndClear();
+        inventory.setItem(inventory.getSelectedSlot(), oldHeadStack.copyAndClear());
+        player.setItemSlot(EquipmentSlot.HEAD, newHeadStack);
+        *///? }
+
+        return HatResult.SWAPPED;
+    }
+
+    public enum HatResult {
+        SWAPPED,
+        NO_ITEM,
+        NOT_ALLOWED
     }
 }

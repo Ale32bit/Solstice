@@ -67,7 +67,7 @@ public class TeleportPositionCommand extends ModCommand<TeleportPositionModule> 
                                 formatFloat(coords.x), formatFloat(coords.y), formatFloat(coords.z)),
                 true);
 
-        location.teleport(player);
+        module.teleport(player, location);
 
         return 1;
     }

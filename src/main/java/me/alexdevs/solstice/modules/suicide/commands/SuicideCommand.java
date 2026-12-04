@@ -26,11 +26,7 @@ public class SuicideCommand extends ModCommand<SuicideModule> {
                 .requires(require(true))
                 .executes(context -> {
                     var player = context.getSource().getPlayerOrException();
-
-                    //? >= 1.21.4
-                    //player.kill(PlayerUtils.getLevel(player));
-                    //? < 1.21.4
-                    player.kill();
+                    module.suicide(player);
 
                     return 1;
                 });

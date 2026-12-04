@@ -9,6 +9,7 @@ import me.alexdevs.solstice.api.config.IConfigDataManager;
 import me.alexdevs.solstice.data.PlayerDataManager;
 import me.alexdevs.solstice.data.ServerData;
 import me.alexdevs.solstice.locale.LocaleManager;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -29,5 +30,9 @@ public class SkullModule extends ModuleBase.Toggleable {
         name = name.substring(0, Math.min(name.length(), 16));
         ItemUtils.setProfileByName(skull, name);
         return skull;
+    }
+
+    public void giveSkull(ServerPlayer player, String name) {
+        player.getInventory().add(createSkull(name));
     }
 }

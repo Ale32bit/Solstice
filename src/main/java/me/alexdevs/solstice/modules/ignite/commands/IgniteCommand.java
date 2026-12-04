@@ -19,8 +19,6 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 public class IgniteCommand extends ModCommand<IgniteModule> {
-    public static final int defaultTicks = 200; // 10 seconds
-
     public IgniteCommand(IgniteModule module) {
         super(module);
     }
@@ -59,11 +57,10 @@ public class IgniteCommand extends ModCommand<IgniteModule> {
     }
 
     private void ignite(CommandSourceStack source, ServerPlayer player, @Nullable Integer ticks) {
+        module.ignite(player, ticks);
         if (ticks == null) {
-            player.setRemainingFireTicks(defaultTicks);
             source.sendSuccess(() -> Component.literal("Ignited ").append(source.getDisplayName()), true);
         } else {
-            player.setRemainingFireTicks(ticks);
             source.sendSuccess(() -> Component.literal("Ignited ").append(source.getDisplayName()).append(Component.nullToEmpty(String.format(" for %d ticks", ticks))), true);
         }
     }

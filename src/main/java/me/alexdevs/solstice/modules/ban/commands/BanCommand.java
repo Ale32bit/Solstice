@@ -13,13 +13,11 @@ import me.alexdevs.solstice.api.text.Format;
 import me.alexdevs.solstice.api.utils.PlayerUtils;
 import me.alexdevs.solstice.api.utils.ProfileOrNameAndId;
 import me.alexdevs.solstice.modules.ban.BanModule;
-import me.alexdevs.solstice.modules.ban.formatters.BanMessageFormatter;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.players.UserBanListEntry;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -36,38 +34,24 @@ public class BanCommand extends ModCommand<BanModule> {
         super(module);
     }
 
-    static int execute(CommandContext<CommandSourceStack> context, Collection<ProfileOrNameAndId> targets, @Nullable String reason, @Nullable Date expiryDate) throws CommandSyntaxException {
+    static int execute(BanModule module, CommandContext<CommandSourceStack> context, Collection<ProfileOrNameAndId> targets, @Nullable String reason, @Nullable Date expiryDate) throws CommandSyntaxException {
         var source = context.getSource();
         var server = source.getServer();
-        var banList = server.getPlayerList().getBans();
+        var banned = module.ban(server, targets, reason, expiryDate, source.getTextName());
 
-        var banCounter = 0;
-        for (var profile : targets) {
+        if (banned.isEmpty()) {
+            throw ALREADY_BANNED_EXCEPTION.create();
+        }
 
-            if (banList.isBanned(profile.getNameAndId())) {
-                continue;
-            }
-
-            var banEntry = new UserBanListEntry(profile.getNameAndId(), null, source.getTextName(), expiryDate, reason);
-            banList.add(banEntry);
-            banCounter++;
-
+        for (var target : banned) {
+            var profile = target.profile();
+            var banEntry = target.entry();
             var playerContext = PlaceholderUtils.of(profile.getProfile(), server);
 
-
             source.sendSuccess(() -> Component.translatable("commands.ban.success", Component.nullToEmpty(PlayerUtils.getName(profile.getProfile())), Format.parse(banEntry.getReason(), playerContext)), true);
-
-            var serverPlayerEntity = source.getServer().getPlayerList().getPlayer(PlayerUtils.getId(profile.getProfile()));
-            if (serverPlayerEntity != null) {
-                serverPlayerEntity.connection.disconnect(BanMessageFormatter.format(source.getServer(), profile, banEntry));
-            }
         }
 
-        if (banCounter == 0) {
-            throw ALREADY_BANNED_EXCEPTION.create();
-        } else {
-            return banCounter;
-        }
+        return banned.size();
     }
 
     @Override
@@ -86,9 +70,9 @@ public class BanCommand extends ModCommand<BanModule> {
         return literal(name)
                 .requires(require(3))
                 .then(argument("targets", GameProfileArgument.gameProfile())
-                        .executes(context -> execute(context, GameProfileArgument.getGameProfiles(context, "targets").stream().map(ProfileOrNameAndId::new).toList(), null, null))
+                        .executes(context -> execute(module, context, GameProfileArgument.getGameProfiles(context, "targets").stream().map(ProfileOrNameAndId::new).toList(), null, null))
                         .then(argument("reason", StringArgumentType.greedyString())
-                                .executes(context -> execute(context, GameProfileArgument.getGameProfiles(context, "targets").stream().map(ProfileOrNameAndId::new).toList(), StringArgumentType.getString(context, "reason"), null))));
+                                .executes(context -> execute(module, context, GameProfileArgument.getGameProfiles(context, "targets").stream().map(ProfileOrNameAndId::new).toList(), StringArgumentType.getString(context, "reason"), null))));
 
     }
 }

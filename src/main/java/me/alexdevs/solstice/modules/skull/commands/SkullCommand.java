@@ -35,9 +35,8 @@ public class SkullCommand extends ModCommand<SkullModule> {
 
     private int execute(CommandContext<CommandSourceStack> context, String skullName) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
-        var skull = module.createSkull(skullName);
+        module.giveSkull(player, skullName);
 
-        player.getInventory().add(skull);
         return 1;
     }
 }
