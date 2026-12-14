@@ -18,5 +18,11 @@ stonecutter parameters {
             replace("Placeholders.register(", "Placeholders.registerCommon(")
             replace("dev.emi.trinkets", "eu.pb4.trinkets")
         }
+
+        string(current.parsed >= "26.4") {
+            replace("net.minecraft.commands.SharedSuggestionProvider", "net.minecraft.commands.suggestions.SuggestionContext")
+            replace("SharedSuggestionProvider", "SuggestionContext")
+            replace("new Slot(inventory, i, 0, 0)", "new Slot(inventory, i, 0, 0, Slot.Section.CONTAINER)")
+        }
     }
 }

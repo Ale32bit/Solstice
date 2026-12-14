@@ -8,6 +8,9 @@ import net.minecraft.world.item.ItemStack;
 public class ImmutableSlot extends Slot {
 
     public ImmutableSlot(Container inventory, int index, int x, int y) {
+        //? >= 26.4
+        //super(inventory, index, x, y, Slot.Section.CONTAINER);
+        //? < 26.4
         super(inventory, index, x, y);
     }
 

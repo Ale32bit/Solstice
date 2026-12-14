@@ -93,7 +93,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
 
                             var canEdit = Permissions.check(player, getPermissionNode("edit"), 3);
 
-                            var targetInventory = target.getInventory();
+                            var inventory = target.getInventory();
 
                             var container = new SimpleGui(MenuType.GENERIC_9x5, player, false) {
                                 @Override
@@ -107,12 +107,12 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                                 }
                             };
 
-                            for (var i = 0; i < targetInventory.getContainerSize(); i++) {
+                            for (var i = 0; i < inventory.getContainerSize(); i++) {
                                 Slot slot;
                                 if (canEdit) {
-                                    slot = new Slot(targetInventory, i, 0, 0);
+                                    slot = new Slot(inventory, i, 0, 0);
                                 } else {
-                                    slot = new ImmutableSlot(targetInventory, i, 0, 0);
+                                    slot = new ImmutableSlot(inventory, i, 0, 0);
                                 }
                                 //? if >= 26.1
                                 //container.setSlot(i, slot);
@@ -121,7 +121,7 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                             }
 
                             var barrier = createBarrierItem();
-                            for (var i = targetInventory.getContainerSize(); i < container.getSize(); i++) {
+                            for (var i = inventory.getContainerSize(); i < container.getSize(); i++) {
                                 container.setSlot(i, barrier);
                             }
 
@@ -180,6 +180,9 @@ public class InventorySeeCommand extends ModCommand<InventorySeeModule> {
                                             for (var i = 0; i < inventory.getContainerSize(); i++) {
                                                 Slot slot;
                                                 if (canEdit) {
+                                                    //? >= 26.4
+                                                    //slot = new Slot(inventory, i, 0, 0, Slot.Section.CONTAINER);
+                                                    //? < 26.4
                                                     slot = new Slot(inventory, i, 0, 0);
                                                 } else {
                                                     slot = new ImmutableSlot(inventory, i, 0, 0);

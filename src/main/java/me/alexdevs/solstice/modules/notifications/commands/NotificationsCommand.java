@@ -11,6 +11,9 @@ import me.alexdevs.solstice.api.utils.IdUtils;
 import me.alexdevs.solstice.modules.notifications.NotificationsModule;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+//? >= 26.4
+//import net.minecraft.commands.suggestions.SuggestAvailableSounds;
+//? < 26.4
 import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 
@@ -35,7 +38,9 @@ public class NotificationsCommand extends ModCommand<NotificationsModule> {
                 .then(Commands.literal("set")
                         .then(Commands.literal("sound")
                                 .then(Commands.argument("sound", IdUtils.idArgument())
-                                        //? >= 1.21.11
+                                        //? >= 26.4
+                                        //.suggests(SuggestAvailableSounds.suggestAvailableSounds())
+                                        //? >= 1.21.11 && < 26.4
                                         //.suggests(SuggestionProviders.cast(SuggestionProviders.AVAILABLE_SOUNDS))
                                         //? < 1.21.11
                                         .suggests(SuggestionProviders.AVAILABLE_SOUNDS)

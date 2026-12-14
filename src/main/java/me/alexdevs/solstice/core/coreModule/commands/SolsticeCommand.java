@@ -169,6 +169,7 @@ public class SolsticeCommand extends ModCommand<CoreModule> {
                                         .executes(context -> {
                                             var enable = BoolArgumentType.getBool(context, "enable");
 
+                                            //? < 26.4 {
                                             // Command exception stack traces are not printed anywhere unless this variable is true.
                                             // Unfortunately, this flag also causes other effects that WILL crash the server, i.e., /reload.
                                             SharedConstants.IS_RUNNING_IN_IDE = enable;
@@ -182,6 +183,10 @@ public class SolsticeCommand extends ModCommand<CoreModule> {
                                             }
 
                                             return 1;
+                                            //?} else {
+                                            /*context.getSource().sendFailure(Component.literal("Runtime debug mode toggling is not supported in this Minecraft version."));
+                                            return 0;
+                                            *///?}
                                         })
                                 ))
                 );

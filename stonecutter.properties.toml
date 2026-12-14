@@ -4,7 +4,7 @@ mod.name = "Solstice Essentials"
 mod.group = "me.alexdevs"
 mod.version = "1.9.8-alpha"
 
-loomx.loom_version = "1.18.1"
+loomx.loom_version = "1.19.7"
 
 deps.luckperms = "5.4"
 
@@ -88,3 +88,18 @@ deps.sgui = "2.2.0+26.3"
 deps.commoneconomy = "2.0.0"
 deps.trinkets = "4.2.0+26.3"
 deps.vanish = "1.6.15+26.3"
+
+["26.4"]
+mod.mc_releases = ["26.4"]
+mod.mc_compat = "~26.4"
+
+deps.fabric_loader = "0.20.1"
+deps.fabric_api = "0.169.2+26.4"
+
+deps.configurate = "4.1.2"
+deps.permissions_api = "0.7.2"
+deps.placeholderapi = "3.3.0+26.4"
+deps.sgui = "2.3.0+26.4"
+deps.commoneconomy = "2.0.0"
+deps.trinkets = "4.3.0+26.4"
+deps.vanish = "1.6.17+26.4-rc-1"

@@ -41,12 +41,18 @@ public class RTPCommand extends ModCommand<RTPModule> {
         return literal(name)
                 .requires(require(2))
                 .executes(context -> execute(context, false))
+                //? >= 26.4
+                //.then(argument("biome", ResourceArgument.resource(Registries.BIOME))
+                //? < 26.4
                 .then(argument("biome", ResourceArgument.resource(commandRegistry, Registries.BIOME))
                         .requires(require("biome.base", 2))
                         .suggests((context, builder) -> {
                             if (Permissions.check(context.getSource(), getPermissionNode("exempt.biome"), 2)) {
-                                var biomeRegistry = this.commandRegistry.lookup(Registries.BIOME);
-                                var biomes = RegistryUtils.getBiomes(biomeRegistry.get(), false);
+                                //? >= 26.4
+                                //var biomeRegistry = context.getSource().holderLookups().lookupOrThrow(Registries.BIOME);
+                                //? < 26.4
+                                var biomeRegistry = this.commandRegistry.lookup(Registries.BIOME).get();
+                                var biomes = RegistryUtils.getBiomes(biomeRegistry, false);
                                 return SharedSuggestionProvider.suggest(biomes, builder);
                             }
 
